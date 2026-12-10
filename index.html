@@ -1,0 +1,3069 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#041326">
+<title>ENGINE-GUARDIAN ® – V6 Diesel Command</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --bg: #041326;
+    --card: rgba(7, 25, 48, 0.88);
+    --border: #133c68;
+    --green: #00f57a;
+    --cyan: #38bdf8;
+    --red: #ff2a2a;
+    --amber: #ffb703;
+  }
+  body.theme-0 { --bg: #02060d; --card: rgba(12, 18, 30, 0.92); --border: #1e293b; }
+  body.theme-1 { --bg: #041326; --card: rgba(7, 25, 48, 0.88); --border: #133c68; }
+  body.theme-2 { --bg: #082952; --card: rgba(10, 38, 74, 0.85); --border: #1d568f; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: #f1f5f9; min-height: 100vh; transition: background 0.4s ease; padding-bottom: 40px; }
+
+  /* Startscreen */
+  #intro-overlay {
+    position: fixed; inset: 0; background: #031021; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; transition: opacity 0.55s ease;
+  }
+  #intro-shield {
+    width: 120px; height: 140px; margin-bottom: 24px;
+    animation: pulseLogo 1.6s infinite ease-in-out; transition: all 0.8s ease;
+  }
+  #intro-overlay.ready #intro-shield { width: 95px; height: 112px; opacity: 0.25; animation: none; }
+  @keyframes pulseLogo {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255,42,42,0.4)); }
+    50% { transform: scale(1.12); filter: drop-shadow(0 0 26px rgba(255,42,42,0.85)); }
+  }
+  #vin-area { opacity: 0; transform: translateY(15px); transition: all 0.6s ease; width: 100%; max-width: 380px; }
+  #intro-overlay.ready #vin-area { opacity: 1; transform: translateY(0); }
+  .eg-logo-text { color: var(--red); font-size: 1.65rem; font-weight: 900; letter-spacing: 1.5px; margin-bottom: 14px; }
+  .vin-sub { color: #e2e8f0; font-size: 0.92rem; margin-bottom: 20px; }
+  .vin-field {
+    width: 100%; padding: 15px; border-radius: 12px; background: rgba(4, 18, 36, 0.9);
+    border: 1px solid #1e3a5f; color: #38bdf8; font-size: 1.05rem; text-align: center;
+    letter-spacing: 3px; text-transform: uppercase; outline: none; margin-bottom: 22px;
+  }
+  .btn-start-neon {
+    width: 100%; padding: 16px; border-radius: 14px; border: none;
+    background: var(--green); color: #021208; font-weight: 900; font-size: 0.95rem;
+    letter-spacing: 0.8px; cursor: pointer; box-shadow: 0 0 24px rgba(0, 245, 122, 0.45);
+  }
+  .btn-start-neon:active { transform: scale(0.98); }
+  .footer-credit { margin-top: 26px; font-size: 0.72rem; color: #3b82f6; line-height: 1.4; }
+
+  /* Hauptoberfläche */
+  .wrap { max-width: 680px; margin: 0 auto; padding: 14px; }
+  .top-head { text-align: center; font-weight: 900; color: var(--red); font-size: 1.2rem; letter-spacing: 1.2px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .bar3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .tbtn { background: var(--card); border: 1px solid var(--border); color: #fff; padding: 9px 6px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+  .tbtn.on { border-color: var(--green); color: var(--green); }
+  .pill { width: 100%; padding: 9px; border-radius: 999px; text-align: center; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; background: rgba(3,14,28,0.75); }
+  .p-ok { border: 1px solid var(--green); color: var(--green); }
+  .p-bt { border: 1px solid #3b82f6; color: #60a5fa; cursor: pointer; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:0.75;} 50%{opacity:1; box-shadow:0 0 12px rgba(59,130,246,0.5);} }
+
+  /* Fahrzeug-Bühne */
+  .tabs { display: flex; justify-content: center; gap: 8px; margin: 12px 0; }
+  .tab { background: rgba(3,14,28,0.8); border: 1px solid var(--border); color: #fff; padding: 6px 14px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+  .tab.on { border-color: #fff; background: rgba(255,255,255,0.12); }
+
+  .stage { position: relative; text-align: center; margin: 6px auto 14px; display: flex; flex-direction: column; align-items: center; }
+  .car-frame {
+    position: relative; width: 310px; height: 185px;
+    background: transparent; border: none; box-shadow: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cam {
+    position: absolute; top: 4px; left: 4px;
+    background: rgba(3,14,28,0.82); border: 1px solid var(--border); color: #94a3b8;
+    width: 34px; height: 32px; border-radius: 8px; font-size: 0.95rem;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3; transition: 0.2s;
+  }
+  .cam:hover, .cam:active { border-color: var(--cyan); color: var(--cyan); }
+  .car-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65)); }
+  .car-empty {
+    width: 270px; height: 145px; border: 1px dashed var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #94a3b8; font-size: 0.8rem; gap: 6px;
+  }
+  .car-name { margin-top: 8px; font-weight: 900; font-size: 1.05rem; letter-spacing: 0.8px; }
+  .car-name span { color: var(--red); }
+
+  /* System-Komponenten & Analyse-Karten */
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+  .p-title { font-size: 0.74rem; font-weight: 800; color: var(--cyan); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .sitem { background: rgba(2,10,22,0.8); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .g { background: var(--green); box-shadow: 0 0 7px var(--green); }
+  .r { background: var(--red); box-shadow: 0 0 7px var(--red); }
+
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .card { background: var(--card); border: 1px solid var(--green); border-radius: 12px; padding: 16px 8px; text-align: center; cursor: pointer; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s; }
+  .card:hover, .card:active { transform: translateY(-5px); background: rgba(0,245,122,0.16); }
+  .card h4 { font-size: 0.8rem; font-weight: 800; margin-bottom: 3px; }
+  .card p { font-size: 0.7rem; color: #94a3b8; }
+
+  .view { display: none; } .view.on { display: block; }
+  .inp { width: 100%; padding: 9px; border-radius: 8px; background: #020813; border: 1px solid var(--border); color: #fff; margin-bottom: 8px; font-size: 0.86rem; }
+  .lbl { display: block; font-size: 0.71rem; color: #94a3b8; margin-bottom: 3px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sub-box { background: rgba(2, 10, 22, 0.75); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 10px; padding: 9px; margin-bottom: 8px; }
+  .sub-box-title { font-size: 0.72rem; font-weight: 800; color: var(--green); margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+  .st-item { background: rgba(2,10,22,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; padding: 10px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; gap: 8px; }
+  .rmap { color: var(--cyan); border: 1px solid var(--cyan); padding: 6px 10px; border-radius: 7px; text-decoration: none; font-weight: 700; font-size: 0.74rem; white-space: nowrap; }
+  .btn-take { background: rgba(0,245,122,0.14); border: 1px solid var(--green); color: var(--green); padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-top: 4px; margin-right: 4px; }
+  .ampel { display: flex; align-items: center; gap: 10px; background: rgba(2,10,22,0.85); padding: 10px; border-radius: 9px; border: 1px solid var(--border); }
+  .adot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+</style>
+</head>
+<body class="theme-1">
+
+<div id="intro-overlay">
+  <svg id="intro-shield" viewBox="0 0 100 115">
+    <path d="M50 5 L90 22 V56 C90 83 72 101 50 110 C28 101 10 83 10 56 V22 Z" fill="#cbd5e1"/>
+    <path d="M50 8 L13 24 V56 C13 81 30 98 50 107 L44 94 L53 84 L44 73 L53 62 L44 51 L53 40 L44 29 L52 18 Z" fill="#b91c1c"/>
+  </svg>
+  <div id="vin-area">
+    <div class="eg-logo-text">ENGINE-GUARDIAN ®</div>
+    <div class="vin-sub">Bitte Fahrzeug-Identnummer eingeben.</div>
+    <input type="text" id="vin-input" class="vin-field" maxlength="17" value="WAUZZZ" placeholder="WAUZZZ">
+    <button class="btn-start-neon" onclick="startApp()">FAHRZEUG-ANALYSE STARTEN</button>
+    <div class="footer-credit">Konstruiert von Frank Otto &amp; KI-System „Guardian-Logic“ | © 2026</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="top-head">
+    <svg width="22" height="26" viewBox="0 0 100 115"><path d="M50 5 L90 22 V56 C90 83 72 101 50 110 C28 101 10 83 10 56 V22 Z" fill="#cbd5e1"/><path d="M50 8 L13 24 V56 C13 81 30 98 50 107 L44 94 L53 84 L44 73 L53 62 L44 51 L53 40 L44 29 L52 18 Z" fill="#b91c1c"/></svg>
+    ENGINE-GUARDIAN ®
+  </div>
+  <div class="bar3">
+    <button class="tbtn on" onclick="show('set')">PROFIL AKTIV</button>
+    <button class="tbtn" onclick="nextTheme()">DESIGN (<span id="th-num">2/3</span>)</button>
+    <button class="tbtn" onclick="fullScr()">VOLLBILD</button>
+  </div>
+
+  <div id="v-main" class="view on">
+    <div class="pill p-ok">✅ Soll-Daten bereit (<span id="vin-lbl">A6 4G C7 BiTDI</span>)</div>
+    <div class="pill p-bt" onclick="togBt()">🔌 <span id="bt-lbl">Dongle einstecken...</span></div>
+
+    <div class="tabs">
+      <button class="tab on" onclick="setSide('front',this)">FRONT</button>
+      <button class="tab" onclick="setSide('side',this)">SEITE</button>
+      <button class="tab" onclick="setSide('rear',this)">HECK</button>
+    </div>
+
+    <div class="stage">
+      <div class="car-frame">
+        <button class="cam" onclick="document.getElementById('cam-in').click()" title="Foto aufnehmen oder wählen">📷</button>
+        <input type="file" id="cam-in" accept="image/*" capture="environment" style="display:none" onchange="loadPic(event)">
+        <div id="car-box" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
+      </div>
+      <div class="car-name">AUDI A6 ALLROAD <span>V6 TDI</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-title"><span>SYSTEM-KOMPONENTEN:</span><span id="obd-st">STANDBY</span></div>
+      <div class="sgrid">
+        <div class="sitem" onclick="show('mot')"><span>MOTORSTG</span><span class="dot g"></span></div>
+        <div class="sitem"><span>GETRIEBE</span><span class="dot g"></span></div>
+        <div class="sitem" onclick="show('bat')"><span>BATTERIE</span><span class="dot r" id="bat-dot"></span></div>
+        <div class="sitem" onclick="show('dpf')"><span>ABGAS/SCR</span><span class="dot g"></span></div>
+        <div class="sitem"><span>FAHRWERK</span><span class="dot g"></span></div>
+        <div class="sitem"><span>BREMSE/ABS</span><span class="dot g"></span></div>
+        <div class="sitem"><span>KLIMA</span><span class="dot g"></span></div>
+        <div class="sitem" onclick="show('tank')"><span>TANK-LOG <small style="color:var(--cyan)" id="rng-lbl">(780km)</small></span><span class="dot g"></span></div>
+      </div>
+    </div>
+
+    <div class="cards3">
+      <div class="card" onclick="show('mot')"><h4>MOTOR-ANALYSE</h4><p>Injektoren-DNA</p></div>
+      <div class="card" onclick="show('dpf')"><h4>ABGAS-STATUS</h4><p>DPF-Matrix</p></div>
+      <div class="card" onclick="show('tank')"><h4>TANK-CHECK</h4><p>Effizienz-Audit</p></div>
+    </div>
+    <div style="max-width:48%; margin:0 auto;">
+      <div class="card" onclick="show('bat')"><h4>BATTERIE</h4><p>Zell-Analyse</p></div>
+    </div>
+  </div>
+
+  <!-- TANK-CHECK -->
+  <div id="v-tank" class="view">
+    <button class="tbtn" style="margin-bottom:10px;" onclick="show('main')">← ZURÜCK ZUM COCKPIT</button>
+
+    <div class="panel">
+      <div class="p-title"><span>PREIS-AMPEL (UHRZEIT-PROGNOSE)</span><span id="clk-lbl">--:--</span></div>
+      <div class="ampel">
+        <div class="adot" id="amp-dot"></div>
+        <div>
+          <strong id="amp-t" style="font-size:0.84rem;"></strong>
+          <p id="amp-d" style="font-size:0.74rem; color:#94a3b8; margin-top:2px;"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="p-title"><span>TANKSTELLEN-RADAR (LIVE-PREISE)</span><span id="loc-lbl" style="color:var(--green)">ALTENRIET (72657)</span></div>
+      <div class="row2" style="margin-bottom:8px;">
+        <button class="tbtn on" id="b-home" onclick="setLoc('home')">🏠 Zuhause (Live)</button>
+        <button class="tbtn" id="b-gps" onclick="getGps()">📍 GPS Unterwegs</button>
+      </div>
+      <select id="rad-sel" class="inp" style="display:none;" onchange="loadLive(coords.lat, coords.lng)">
+        <option value="5">5 km Umkreis</option>
+        <option value="15" selected>15 km Umkreis</option>
+        <option value="25">25 km Umkreis</option>
+        <option value="50">50 km Umkreis (Multi-Scan)</option>
+      </select>
+      <div id="st-list"></div>
+    </div>
+
+    <!-- 1. MISCHUNGS-RECHNER -->
+    <div class="panel">
+      <div class="p-title"><span>1. MISCHUNGS-RECHNER (TANKVOLUMEN)</span><span style="font-size:0.7rem; color:#94a3b8;">Vorplanen</span></div>
+      <div class="row2">
+        <div>
+          <span class="lbl">Restliter im Tank</span>
+          <input id="m-cur" type="number" step="0.1" class="inp" value="15" oninput="calcM(false)">
+        </div>
+        <div>
+          <span class="lbl">Wunsch-Verhältnis</span>
+          <select id="m-rat" class="inp" onchange="calcM(true)">
+            <option value="0.7">70% HVO / 30% Ultimate</option>
+            <option value="0.5">50% HVO / 50% Ultimate</option>
+            <option value="0.8">80% HVO / 20% Ultimate</option>
+            <option value="1">100% HVO 100</option>
+            <option value="0">100% Aral Ultimate Diesel</option>
+          </select>
+        </div>
+      </div>
+      <div id="m-res" style="font-size:0.8rem; color:var(--cyan); margin-bottom:8px;"></div>
+      <button class="tbtn on" style="width:100%;" onclick="applyMixToForm()">⬇️ Berechnete Liter in Tankerfassung übernehmen</button>
+    </div>
+
+    <!-- 2. TANKERFASSUNG + MULTI-ADDITIV & MANUELLES VERHÄLTNIS -->
+    <div class="panel">
+      <div class="p-title"><span>2. TANKUNG &amp; ADDITIV / ÖL ERFASSEN</span><span id="tank-cap-badge">73L TANK</span></div>
+      <span class="lbl">Tankart wählen:</span>
+      <select id="f-type" class="inp" onchange="toggleFuelMode()">
+        <option value="Mix HVO/Ultimate">Mix (HVO 100 + Aral Ultimate getrennt)</option>
+        <option value="HVO 100">Nur HVO 100 (100%)</option>
+        <option value="Aral Ultimate">Nur Aral Ultimate Diesel (100%)</option>
+        <option value="Standard Diesel / Benzin">Standard Kraftstoff (Diesel / Benzin)</option>
+      </select>
+
+      <!-- Einzel-Betankung -->
+      <div id="box-single" style="display:none;">
+        <div class="row2">
+          <div>
+            <span class="lbl" id="single-price-lbl">Preis (€ / Liter)</span>
+            <input id="f-price" type="number" step="0.001" class="inp" placeholder="z.B. 1.789">
+          </div>
+          <div>
+            <span class="lbl">Getankte Liter</span>
+            <input id="f-lit" type="number" step="0.1" class="inp" placeholder="z.B. 62.5" oninput="recalcAdditive()">
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Tankstation</span>
+          <input id="f-st" type="text" class="inp" placeholder="z.B. AVIA Neckartenzlingen">
+        </div>
+      </div>
+
+      <!-- Misch-Betankung -->
+      <div id="box-mix">
+        <div class="sub-box">
+          <div class="sub-box-title"><span>TEIL 1: HVO 100</span><span id="mix-hvo-pct">70%</span></div>
+          <div class="row2">
+            <div>
+              <span class="lbl">HVO Preis (€/L)</span>
+              <input id="f-hvo-p" type="number" step="0.001" class="inp" placeholder="z.B. 1.749">
+            </div>
+            <div>
+              <span class="lbl">HVO Liter</span>
+              <input id="f-hvo-l" type="number" step="0.1" class="inp" placeholder="z.B. 40.6" oninput="recalcAdditive()">
+            </div>
+          </div>
+          <div>
+            <span class="lbl">Station 1 (HVO 100)</span>
+            <input id="f-st-hvo" type="text" class="inp" placeholder="z.B. AVIA Neckartenzlingen">
+          </div>
+        </div>
+
+        <div class="sub-box" style="border-color: rgba(0, 245, 122, 0.35);">
+          <div class="sub-box-title"><span>TEIL 2: ARAL ULTIMATE DIESEL</span><span id="mix-ult-pct">30%</span></div>
+          <div class="row2">
+            <div>
+              <span class="lbl">Ultimate Preis (€/L)</span>
+              <input id="f-ult-p" type="number" step="0.001" class="inp" placeholder="z.B. 1.899">
+            </div>
+            <div>
+              <span class="lbl">Ultimate Liter</span>
+              <input id="f-ult-l" type="number" step="0.1" class="inp" placeholder="z.B. 17.4" oninput="recalcAdditive()">
+            </div>
+          </div>
+          <div>
+            <span class="lbl">Station 2 (Aral Ultimate)</span>
+            <input id="f-st-ult" type="text" class="inp" placeholder="z.B. Aral Tankstelle">
+          </div>
+        </div>
+      </div>
+
+      <!-- Additiv- & Öl-Auswahl + Manuelles Mischungsverhältnis -->
+      <div class="sub-box" style="border-color: rgba(255, 183, 3, 0.4);">
+        <div class="sub-box-title" style="color: var(--amber);">
+          <span>ADDITIV / ZWEITAKTÖL AUSWAHL</span>
+          <span id="ratio-badge">1 : 1000</span>
+        </div>
+        <div class="row2">
+          <div>
+            <span class="lbl">Additiv / Öl Sorte</span>
+            <select id="add-select" class="inp" onchange="onAdditiveChange()">
+              <option value="mannol9930">Mannol 9930 Diesel Ester (1:1000)</option>
+              <option value="monzol5c">Monzol 5c Diesel-Additiv (1:200)</option>
+              <option value="addinol2t">2-Takt-Öl Addinol MZ 406 (1:250)</option>
+              <option value="liqui">Liqui Moly Super Diesel (1:300)</option>
+              <option value="none">Kein Additiv (0 ml)</option>
+              <option value="custom">Manuelles Verhältnis (1 : X)</option>
+            </select>
+          </div>
+          <div>
+            <span class="lbl">Benötigte Dosis (ml)</span>
+            <input id="f-man" type="number" class="inp" value="58">
+          </div>
+        </div>
+
+        <!-- Manuelles Verhältnis (aufklappbar / Button) -->
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="tbtn" style="flex:1; border-color:var(--amber); color:var(--amber);" onclick="toggleCustomRatio()">⚙️ Verhältnis manuell anpassen (1 : X)</button>
+        </div>
+        <div id="custom-ratio-box" style="display:none; margin-top:8px;">
+          <span class="lbl">Verhältnis 1 : X (z.B. 1000 = 1:1000, 200 = 1:200, 50 = 1:50 Zweitakter)</span>
+          <div class="row2">
+            <input id="custom-ratio-val" type="number" class="inp" value="1000" placeholder="z.B. 250" oninput="recalcAdditive()">
+            <button type="button" class="tbtn on" onclick="recalcAdditive()">✓ Neu berechnen</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Gefahrene km (Verbrauchsrechnung)</span>
+        <input id="f-km" type="number" class="inp" placeholder="z.B. 780">
+      </div>
+
+      <button class="btn-start-neon" style="padding:11px; font-size:0.85rem;" onclick="addFuel()">TANKUNG &amp; ADDITIV SPEICHERN</button>
+      <div id="f-logs" style="margin-top:10px; font-size:0.78rem;"></div>
+    </div>
+
+    <!-- ADDITIV-VORRATSWÄCHTER (Für das gewählte Öl/Additiv) -->
+    <div class="panel">
+      <div class="p-title"><span id="stock-title">VORRAT: MANNOL 9930</span><span id="man-txt" style="color:var(--green)">1200 ml</span></div>
+      <div class="bar3">
+        <button class="tbtn" onclick="chgMan(-50)">-50 ml</button>
+        <button class="tbtn" onclick="chgMan(-250)">-250 ml</button>
+        <button class="tbtn on" onclick="chgMan(1000)">+1.000 ml</button>
+      </div>
+      <div class="row2">
+        <input id="man-exact" type="number" class="inp" placeholder="Exakter Bestand (ml)">
+        <button class="tbtn" style="border-color:var(--cyan); color:var(--cyan);" onclick="setExactMan()">🔄 Bestand setzen / Reset</button>
+      </div>
+      <div id="man-warn" style="display:none; color:var(--red); font-size:0.8rem; margin-top:6px;">
+        ⚠️ Vorrat unter 200 ml! <a href="https://www.mvh-shop.de" target="_blank" rel="noopener" style="color:#fff; font-weight:700;">Jetzt im MVH-Shop bestellen ➔</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOTOR -->
+  <div id="v-mot" class="view">
+    <button class="tbtn" style="margin-bottom:10px;" onclick="show('main')">← ZURÜCK ZUM COCKPIT</button>
+    <div class="panel">
+      <div class="p-title"><span>INJEKTOREN-REINIGER (5.000 KM)</span><span id="inj-txt" style="color:var(--green)">5000 km</span></div>
+      <div class="row2">
+        <input id="inj-km" type="number" class="inp" placeholder="Gefahrene km">
+        <button class="tbtn on" onclick="subInj()">KM ABZIEHEN</button>
+      </div>
+      <button class="tbtn" style="width:100%;" onclick="st.inj=5000;save();upd()">🔄 Reset auf 5.000 km</button>
+    </div>
+  </div>
+
+  <!-- DPF -->
+  <div id="v-dpf" class="view">
+    <button class="tbtn" style="margin-bottom:10px;" onclick="show('main')">← ZURÜCK ZUM COCKPIT</button>
+    <div class="panel">
+      <div class="p-title"><span>DPF-REGENERATIONS-LOGBUCH</span></div>
+      <div class="row2">
+        <input id="dpf-km" type="number" class="inp" placeholder="Tachostand (km)">
+        <button class="tbtn on" onclick="addDpf()">SPEICHERN</button>
+      </div>
+      <div id="dpf-out" style="font-size:0.8rem; margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- BATTERIE -->
+  <div id="v-bat" class="view">
+    <button class="tbtn" style="margin-bottom:10px;" onclick="show('main')">← ZURÜCK ZUM COCKPIT</button>
+    <div class="panel">
+      <div class="p-title"><span>BATTERIE &amp; OBD2-VORBEREITUNG</span></div>
+      <p style="font-size:0.82rem; color:#94a3b8;">Bereit für BLE-OBD2-Adapter (Vgate iCar Pro / OBDLink CX) in Ausbaustufe 4.</p>
+    </div>
+  </div>
+
+  <!-- SETTINGS (Inkl. Tankvolumen für andere Fahrzeuge!) -->
+  <div id="v-set" class="view">
+    <button class="tbtn" style="margin-bottom:10px;" onclick="show('main')">← ZURÜCK ZUM COCKPIT</button>
+    <div class="panel">
+      <div class="p-title"><span>FAHRZEUGPROFIL &amp; TANKERKÖNIG-API</span></div>
+      <span class="lbl">Fahrzeug-FIN</span>
+      <input id="s-vin" class="inp" placeholder="FIN (WAUZZZ...)">
+      <span class="lbl">Tankvolumen des Fahrzeugs in Litern (Standard: 73 L für Audi A6)</span>
+      <input id="s-tank" type="number" class="inp" value="73" placeholder="73">
+      <span class="lbl">Persönlicher Tankerkönig-API-Key</span>
+      <input id="s-key" class="inp" placeholder="Dein Tankerkönig-API-Key">
+      <button class="btn-start-neon" style="padding:11px; font-size:0.85rem;" onclick="saveSet()">EINSTELLUNGEN SPEICHERN</button>
+      <div class="row2" style="margin-top:10px;">
+        <button class="tbtn" onclick="expJson()">⬇️ BACKUP EXPORT</button>
+        <button class="tbtn" onclick="document.getElementById('imp-f').click()">⬆️ BACKUP IMPORT</button>
+        <input type="file" id="imp-f" accept=".json" style="display:none" onchange="impJson(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const additivePresets = {
+    mannol9930: { name: 'Mannol 9930', ratio: 1000, defaultStock: 1200 },
+    monzol5c:   { name: 'Monzol 5c', ratio: 200, defaultStock: 1000 },
+    addinol2t:  { name: 'Addinol MZ 406 (2T)', ratio: 250, defaultStock: 1000 },
+    liqui:      { name: 'Liqui Moly Super Diesel', ratio: 300, defaultStock: 1000 },
+    none:       { name: 'Ohne Additiv', ratio: 0, defaultStock: 0 },
+    custom:     { name: 'Manuelles Additiv/Öl', ratio: 1000, defaultStock: 1000 }
+  };
+
+  let st = JSON.parse(localStorage.getItem('eg_v8')) || {
+    vin:'', key:'00000000-0000-0000-0000-000000000002', tankCap: 73, th:1, side:'front',
+    pics:{front:'',side:'',rear:''},
+    activeAdd: 'mannol9930',
+    stocks: { mannol9930: 1200, monzol5c: 1000, addinol2t: 1000, liqui: 1000, none: 0, custom: 1000 },
+    inj:5000, fuel:[], dpf:[], bt:false
+  };
+  if(!st.stocks) st.stocks = { mannol9930: 1200, monzol5c: 1000, addinol2t: 1000, liqui: 1000, none: 0, custom: 1000 };
+  if(!st.tankCap) st.tankCap = 73;
+
+  const homeCoords = {lat:48.5912, lng:9.2185};
+  let coords = {...homeCoords};
+
+  function save(){ localStorage.setItem('eg_v8', JSON.stringify(st)); }
+
+  window.onload = () => {
+    document.body.className = 'theme-' + st.th;
+    document.getElementById('th-num').textContent = (st.th+1)+'/3';
+    if(st.vin) document.getElementById('vin-input').value = st.vin;
+    document.getElementById('add-select').value = st.activeAdd || 'mannol9930';
+    upd(); setLoc('home'); calcM(false); updateAmpel(); toggleFuelMode();
+    setTimeout(() => document.getElementById('intro-overlay').classList.add('ready'), 1200);
+  };
+
+  function startApp(){
+    const v = document.getElementById('vin-input').value.trim().toUpperCase();
+    if(v && v !== 'WAUZZZ'){ st.vin = v; save(); }
+    upd();
+    const ov = document.getElementById('intro-overlay');
+    ov.style.opacity = '0'; setTimeout(() => ov.style.display = 'none', 500);
+  }
+
+  function nextTheme(){
+    st.th = (st.th+1)%3; save();
+    document.body.className = 'theme-' + st.th;
+    document.getElementById('th-num').textContent = (st.th+1)+'/3';
+  }
+  function fullScr(){ !document.fullscreenElement ? document.documentElement.requestFullscreen().catch(()=>{}) : document.exitFullscreen().catch(()=>{}); }
+  function togBt(){
+    st.bt = !st.bt;
+    document.getElementById('bt-lbl').textContent = st.bt ? 'BLE-Dongle verbunden (V6 BiTDI)' : 'Dongle einstecken...';
+    document.getElementById('obd-st').textContent = st.bt ? 'LIVE OBD2' : 'STANDBY';
+    document.getElementById('bat-dot').className = st.bt ? 'dot g' : 'dot r';
+  }
+  function show(id){
+    document.querySelectorAll('.view').forEach(x => x.classList.remove('on'));
+    document.getElementById('v-' + id).classList.add('on');
+    window.scrollTo(0,0);
+  }
+  function setSide(s, b){
+    st.side = s;
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); upd();
+  }
+
+  function loadPic(e){
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const targetW = 640, targetH = 400;
+        const tRatio = targetW / targetH, iRatio = img.width / img.height;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if(iRatio > tRatio){ sw = img.height * tRatio; sx = (img.width - sw)/2; }
+        else { sh = img.width / tRatio; sy = (img.height - sh)/2; }
+        const c = document.createElement('canvas'); c.width = targetW; c.height = targetH;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+        const imgData = ctx.getImageData(0, 0, targetW, targetH);
+        const d = imgData.data;
+        let darkCorners = 0;
+        const corners = [0, (targetW-1)*4, (targetH-1)*targetW*4, ((targetH-1)*targetW + (targetW-1))*4];
+        corners.forEach(idx => { if(d[idx] < 38 && d[idx+1] < 38 && d[idx+2] < 38) darkCorners++; });
+
+        if(darkCorners >= 3){
+          const visited = new Uint8Array(targetW * targetH);
+          const stack = [];
+          const isBg = (p) => { const i = p * 4; return d[i] < 36 && d[i+1] < 36 && d[i+2] < 36; };
+          for(let x = 0; x < targetW; x++){ stack.push(x); stack.push((targetH - 1) * targetW + x); }
+          for(let y = 0; y < targetH; y++){ stack.push(y * targetW); stack.push(y * targetW + (targetW - 1)); }
+          while(stack.length > 0){
+            const p = stack.pop();
+            if(visited[p]) continue;
+            visited[p] = 1;
+            if(isBg(p)){
+              d[p * 4 + 3] = 0;
+              const x = p % targetW, y = (p / targetW) | 0;
+              if(x > 0 && !visited[p - 1]) stack.push(p - 1);
+              if(x < targetW - 1 && !visited[p + 1]) stack.push(p + 1);
+              if(y > 0 && !visited[p - targetW]) stack.push(p - targetW);
+              if(y < targetH - 1 && !visited[p + targetW]) stack.push(p + targetW);
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        st.pics[st.side] = c.toDataURL('image/png');
+        save(); upd();
+        e.target.value = '';
+      }; img.src = ev.target.result;
+    }; r.readAsDataURL(f);
+  }
+
+  function upd(){
+    document.getElementById('vin-lbl').textContent = st.vin || 'A6 4G C7 BiTDI';
+    document.getElementById('s-vin').value = st.vin || '';
+    document.getElementById('s-key').value = st.key || '';
+    document.getElementById('s-tank').value = st.tankCap || 73;
+    document.getElementById('tank-cap-badge').textContent = (st.tankCap || 73) + 'L TANK';
+
+    const p = st.pics[st.side];
+    document.getElementById('car-box').innerHTML = p
+      ? `<img src="${p}" class="car-img" alt="Audi A6 Allroad">`
+      : `<div class="car-empty"><span>${st.side.toUpperCase()}ANSICHT</span><small>Tippe oben links auf 📷</small></div>`;
+
+    const addKey = st.activeAdd || 'mannol9930';
+    const addInfo = additivePresets[addKey];
+    const curStock = st.stocks[addKey] ?? 0;
+    document.getElementById('stock-title').textContent = 'VORRAT: ' + addInfo.name.toUpperCase();
+    document.getElementById('man-txt').textContent = curStock + ' ml';
+    document.getElementById('man-warn').style.display = (addKey !== 'none' && curStock < 200) ? 'block' : 'none';
+
+    document.getElementById('inj-txt').textContent = st.inj + ' km';
+    document.getElementById('f-logs').innerHTML = st.fuel.map(x => `<div style="padding:5px 0;border-bottom:1px solid #1e293b">${x.d}: <b>${x.t}</b> (${x.l}L @ Ø ${x.p}€) ${x.add?'• '+x.add:''} ${x.c?'• <b style="color:var(--green)">'+x.c+' L/100km</b>':''}${x.st?'<br><small style="color:#94a3b8">📍 '+x.st+'</small>':''}</div>`).join('');
+    document.getElementById('dpf-out').innerHTML = st.dpf.map(x => `<div>${x.d}: <b>${x.k} km</b> (Nächste ca. ${Number(x.k)+650} km)</div>`).join('');
+  }
+
+  function updateAmpel(){
+    const now = new Date(), h = now.getHours(), m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('clk-lbl').textContent = h + ':' + m + ' Uhr';
+    const d = document.getElementById('amp-dot'), t = document.getElementById('amp-t'), desc = document.getElementById('amp-d');
+    if(h >= 18 && h <= 21){ d.style.background='var(--green)'; t.textContent='JETZT TANKEN – Abendliches Preistief'; desc.textContent='Beste Tageszeit für HVO 100 & Ultimate.'; }
+    else if(h >= 6 && h <= 10){ d.style.background='var(--red)'; t.textContent='ABWARTEN – Morgendliche Preisspitze'; desc.textContent='Preise sinken meist ab ca. 18:00 Uhr deutlich.'; }
+    else { d.style.background='var(--amber)'; t.textContent='MITTLERES PREISNIVEAU'; desc.textContent='Günstigstes Fenster meist zwischen 18:00 und 21:30 Uhr.'; }
+  }
+
+  function setLoc(m){
+    document.getElementById('rad-sel').style.display = m==='gps'?'block':'none';
+    document.getElementById('loc-lbl').textContent = m==='home'?'ALTENRIET (72657)':'GPS UNTERWEGS';
+    document.getElementById('b-home').classList.toggle('on', m==='home');
+    document.getElementById('b-gps').classList.toggle('on', m==='gps');
+    if(m==='home') loadLive(homeCoords.lat, homeCoords.lng, 12);
+  }
+  function getGps(){
+    setLoc('gps');
+    navigator.geolocation.getCurrentPosition(
+      p => { coords={lat:p.coords.latitude,lng:p.coords.longitude}; loadLive(coords.lat, coords.lng); },
+      () => loadLive(homeCoords.lat, homeCoords.lng)
+    );
+  }
+  async function loadLive(lat, lng, fixedRad){
+    const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+    const apiRad = rad > 25 ? 25 : rad;
+    const box = document.getElementById('st-list');
+    box.innerHTML = '<div style="font-size:0.8rem; color:var(--cyan);">Lade aktuelle Tankerkönig-Live-Preise...</div>';
+    try{
+      const base = 'https://creativecommons.tankerkoenig.de/json/list.php';
+      const r = await fetch(`${base}?lat=${lat}&lng=${lng}&rad=${apiRad}&sort=price&type=diesel&apikey=${st.key}`);
+      const d = await r.json();
+      if(!d.ok || !d.stations) throw new Error();
+      const gmap = 'https://www.google.com/maps/dir/?api=1&destination=';
+      box.innerHTML = d.stations.slice(0,10).map(s => {
+        const priceStr = s.price ? s.price.toFixed(3) + ' €' : 'geschlossen';
+        const safeName = (s.brand || s.name).replace(/'/g, "");
+        return `
+          <div class="st-item">
+            <div>
+              <b>${s.name}</b><br>
+              <small style="color:#94a3b8">${s.place} • ${s.dist} km • Diesel: <b style="color:var(--green)">${priceStr}</b></small><br>
+              ${s.price ? `
+                <button class="btn-take" onclick="takePrice('${safeName}', ${s.price}, 1)">➔ Station 1 (HVO)</button>
+                <button class="btn-take" onclick="takePrice('${safeName}', ${s.price}, 2)">➔ Station 2 (Ult.)</button>
+              ` : ''}
+            </div>
+            <a class="rmap" target="_blank" rel="noopener" href="${gmap}${s.lat},${s.lng}">Route ➔</a>
+          </div>`;
+      }).join('');
+    }catch{
+      box.innerHTML = '<div style="font-size:0.8rem; color:var(--amber);">Live-Abruf fehlgeschlagen – prüfe deinen API-Key unter PROFIL AKTIV oder deine Internetverbindung.</div>';
+    }
+  }
+
+  function takePrice(stationName, price, slot){
+    const mode = document.getElementById('f-type').value;
+    if(mode === 'Mix HVO/Ultimate'){
+      if(slot === 1){
+        document.getElementById('f-st-hvo').value = stationName;
+        document.getElementById('f-hvo-p').value = price.toFixed(3);
+      } else {
+        document.getElementById('f-st-ult').value = stationName;
+        document.getElementById('f-ult-p').value = price.toFixed(3);
+      }
+    } else {
+      document.getElementById('f-st').value = stationName;
+      document.getElementById('f-price').value = price.toFixed(3);
+    }
+    document.getElementById('f-type').scrollIntoView({behavior:'smooth'});
+  }
+
+  function getActiveRatio(){
+    const key = document.getElementById('add-select').value;
+    const customBoxOpen = document.getElementById('custom-ratio-box').style.display === 'block';
+    if(key === 'custom' || customBoxOpen){
+      return parseFloat(document.getElementById('custom-ratio-val').value) || 0;
+    }
+    return additivePresets[key].ratio;
+  }
+
+  function onAdditiveChange(){
+    const key = document.getElementById('add-select').value;
+    st.activeAdd = key;
+    if(key === 'custom'){
+      document.getElementById('custom-ratio-box').style.display = 'block';
+    } else {
+      document.getElementById('custom-ratio-val').value = additivePresets[key].ratio;
+    }
+    save();
+    recalcAdditive();
+    upd();
+  }
+
+  function toggleCustomRatio(){
+    const box = document.getElementById('custom-ratio-box');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    recalcAdditive();
+  }
+
+  function recalcAdditive(){
+    const ratio = getActiveRatio();
+    document.getElementById('ratio-badge').textContent = ratio > 0 ? `1 : ${ratio}` : '0 ml';
+
+    const mode = document.getElementById('f-type').value;
+    let totalL = 0;
+    if(mode === 'Mix HVO/Ultimate'){
+      totalL = (parseFloat(document.getElementById('f-hvo-l').value) || 0) + (parseFloat(document.getElementById('f-ult-l').value) || 0);
+    } else {
+      totalL = parseFloat(document.getElementById('f-lit').value) || 0;
+    }
+
+    if(ratio <= 0){
+      document.getElementById('f-man').value = 0;
+    } else if(totalL > 0){
+      // Berechnung: (Getankte Liter * 1000 ml) / Mischungsverhältnis
+      const ml = Math.round((totalL * 1000) / ratio);
+      document.getElementById('f-man').value = ml;
+    }
+  }
+
+  function calcM(syncForm){
+    const cap = st.tankCap || 73;
+    const c = parseFloat(document.getElementById('m-cur').value) || 0;
+    const r = parseFloat(document.getElementById('m-rat').value);
+    const sp = Math.max(0, cap - c);
+    const hvoL = (sp * r).toFixed(1);
+    const ultL = (sp * (1 - r)).toFixed(1);
+    const ratio = getActiveRatio();
+    const ml = ratio > 0 ? Math.round((sp * 1000) / ratio) : 0;
+
+    if(r === 1){
+      document.getElementById('m-res').innerHTML = `Frei: <b>${sp.toFixed(1)} L</b> ➔ <b>${sp.toFixed(1)} L</b> HVO 100 (100%) • Additiv: <b>${ml} ml</b>`;
+    } else if(r === 0){
+      document.getElementById('m-res').innerHTML = `Frei: <b>${sp.toFixed(1)} L</b> ➔ <b>${sp.toFixed(1)} L</b> Aral Ultimate Diesel (100%) • Additiv: <b>${ml} ml</b>`;
+    } else {
+      document.getElementById('m-res').innerHTML = `Frei: <b>${sp.toFixed(1)} L</b> ➔ <b>${hvoL} L</b> HVO 100 + <b>${ultL} L</b> Ultimate • Additiv: <b>${ml} ml</b>`;
+    }
+
+    if(syncForm){
+      if(r === 1) document.getElementById('f-type').value = 'HVO 100';
+      else if(r === 0) document.getElementById('f-type').value = 'Aral Ultimate';
+      else document.getElementById('f-type').value = 'Mix HVO/Ultimate';
+      toggleFuelMode();
+    }
+  }
+
+  function applyMixToForm(){
+    const cap = st.tankCap || 73;
+    const c = parseFloat(document.getElementById('m-cur').value) || 0;
+    const r = parseFloat(document.getElementById('m-rat').value);
+    const sp = Math.max(0, cap - c);
+    if(r === 1){
+      document.getElementById('f-type').value = 'HVO 100';
+      toggleFuelMode();
+      document.getElementById('f-lit').value = sp.toFixed(1);
+    } else if(r === 0){
+      document.getElementById('f-type').value = 'Aral Ultimate';
+      toggleFuelMode();
+      document.getElementById('f-lit').value = sp.toFixed(1);
+    } else {
+      document.getElementById('f-type').value = 'Mix HVO/Ultimate';
+      toggleFuelMode();
+      document.getElementById('f-hvo-l').value = (sp * r).toFixed(1);
+      document.getElementById('f-ult-l').value = (sp * (1 - r)).toFixed(1);
+      document.getElementById('mix-hvo-pct').textContent = Math.round(r * 100) + '%';
+      document.getElementById('mix-ult-pct').textContent = Math.round((1 - r) * 100) + '%';
+    }
+    recalcAdditive();
+    document.getElementById('f-type').scrollIntoView({behavior:'smooth'});
+  }
+
+  function toggleFuelMode(){
+    const mode = document.getElementById('f-type').value;
+    document.getElementById('box-mix').style.display = mode === 'Mix HVO/Ultimate' ? 'block' : 'none';
+    document.getElementById('box-single').style.display = mode === 'Mix HVO/Ultimate' ? 'none' : 'block';
+    if(mode === 'HVO 100') document.getElementById('single-price-lbl').textContent = 'HVO 100 Preis (€ / Liter)';
+    else if(mode === 'Aral Ultimate') document.getElementById('single-price-lbl').textContent = 'Aral Ultimate Preis (€ / Liter)';
+    else document.getElementById('single-price-lbl').textContent = 'Kraftstoff Preis (€ / Liter)';
+    recalcAdditive();
+  }
+
+  function addFuel(){
+    const mode = document.getElementById('f-type').value;
+    const m = parseInt(document.getElementById('f-man').value, 10) || 0;
+    const k = parseFloat(document.getElementById('f-km').value) || 0;
+    const addKey = st.activeAdd || 'mannol9930';
+    let totalL = 0, avgPrice = 0, label = mode, stationText = '';
+
+    if(mode === 'Mix HVO/Ultimate'){
+      const hp = parseFloat(document.getElementById('f-hvo-p').value) || 0;
+      const hl = parseFloat(document.getElementById('f-hvo-l').value) || 0;
+      const up = parseFloat(document.getElementById('f-ult-p').value) || 0;
+      const ul = parseFloat(document.getElementById('f-ult-l').value) || 0;
+      const s1 = document.getElementById('f-st-hvo').value.trim();
+      const s2 = document.getElementById('f-st-ult').value.trim();
+      totalL = hl + ul;
+      if(totalL <= 0 || (!hp && !up)) return alert('Bitte Liter und Preise für HVO / Ultimate eingeben.');
+      avgPrice = ((hp * hl) + (up * ul)) / totalL;
+      label = `Mix (${hl.toFixed(1)}L HVO + ${ul.toFixed(1)}L Ult.)`;
+      stationText = [s1, s2].filter(Boolean).join(' + ');
+    } else {
+      const p = parseFloat(document.getElementById('f-price').value) || 0;
+      const l = parseFloat(document.getElementById('f-lit').value) || 0;
+      stationText = document.getElementById('f-st').value.trim();
+      if(p <= 0 || l <= 0) return alert('Bitte Preis und Liter eingeben.');
+      totalL = l; avgPrice = p;
+    }
+
+    const c = k > 0 ? ((totalL / k) * 100).toFixed(2) : '';
+    const addLabel = m > 0 ? `${m}ml ${additivePresets[addKey].name}` : '';
+    st.fuel.unshift({d:new Date().toLocaleDateString('de-DE'), t:label, p:avgPrice.toFixed(3), l:totalL.toFixed(1), c, st:stationText, add:addLabel});
+    if(m > 0 && addKey !== 'none'){
+      st.stocks[addKey] = Math.max(0, (st.stocks[addKey] || 0) - m);
+    }
+    if(k > 0){
+      const cap = st.tankCap || 73;
+      st.inj = Math.max(0, st.inj - k);
+      document.getElementById('rng-lbl').textContent = `(${Math.round((cap * 100) / (totalL / k * 100))}km)`;
+    }
+    save(); upd();
+  }
+
+  function chgMan(v){
+    const k = st.activeAdd || 'mannol9930';
+    st.stocks[k] = Math.max(0, (st.stocks[k] || 0) + v);
+    save(); upd();
+  }
+  function setExactMan(){
+    const k = st.activeAdd || 'mannol9930';
+    const val = parseInt(document.getElementById('man-exact').value, 10);
+    st.stocks[k] = (isNaN(val) || val < 0) ? additivePresets[k].defaultStock : val;
+    document.getElementById('man-exact').value = '';
+    save(); upd();
+  }
+  function subInj(){ const k=parseFloat(document.getElementById('inj-km').value)||0; st.inj=Math.max(0,st.inj-k); save(); upd(); }
+  function addDpf(){ const k=document.getElementById('dpf-km').value; if(!k)return; st.dpf.unshift({d:new Date().toLocaleDateString('de-DE'),k}); save(); upd(); }
+  function saveSet(){
+    st.vin = document.getElementById('s-vin').value.trim().toUpperCase();
+    const k = document.getElementById('s-key').value.trim();
+    if(k) st.key = k;
+    const cap = parseInt(document.getElementById('s-tank').value, 10);
+    if(cap > 0) st.tankCap = cap;
+    save(); upd(); calcM(false); setLoc('home');
+    alert('Gespeichert & Live-Preise aktualisiert!');
+  }
+  function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st)],{type:'application/json'})); a.download='engine-guardian-backup.json'; a.click(); }
+  function impJson(e){ const r=new FileReader(); r.onload=ev=>{st=JSON.parse(ev.target.result);save();upd();}; r.readAsText(e.target.files[0]); }
+</script>
+<!-- ETAPPE 2: GUARDIAN-VISION OCR SCANNER MODAL -->
+<div id="ocr-modal" style="display:none;position:fixed;inset:0;background:rgba(2,8,19,0.95);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:440px;background:#071930;border:1px solid #38bdf8;border-radius:16px;padding:16px;color:#f1f5f9;">
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.8rem;color:#38bdf8;margin-bottom:8px;">
+      <span id="ocr-title">📷 GUARDIAN-VISION SCANNER</span>
+      <span id="ocr-badge" style="color:#00f57a;">BEREIT</span>
+    </div>
+    <img id="ocr-img" style="width:100%;max-height:170px;object-fit:contain;background:#000;border-radius:8px;border:1px solid #133c68;margin-bottom:8px;">
+    <div style="width:100%;height:7px;background:#020813;border-radius:99px;overflow:hidden;margin-bottom:6px;">
+      <div id="ocr-bar" style="width:0%;height:100%;background:#00f57a;transition:width 0.2s;"></div>
+    </div>
+    <div id="ocr-status" style="font-size:0.75rem;color:#cbd5e1;margin-bottom:10px;">Warte auf Foto...</div>
+
+    <div id="ocr-res-fuel" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <div>
+        <label style="font-size:0.7rem;color:#94a3b8;">Erkannter Preis (€/L)</label>
+        <input id="ocr-val-p" type="number" step="0.001" style="width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;">
+      </div>
+      <div>
+        <label style="font-size:0.7rem;color:#94a3b8;">Erkannte Liter (L)</label>
+        <input id="ocr-val-l" type="number" step="0.01" style="width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;">
+      </div>
+    </div>
+
+    <div id="ocr-res-odo" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <div>
+        <label style="font-size:0.7rem;color:#94a3b8;">Erkannter Tacho (km)</label>
+        <input id="ocr-val-odo" type="number" oninput="calcOcrTrip()" style="width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;">
+      </div>
+      <div>
+        <label style="font-size:0.7rem;color:#94a3b8;">Gefahrene km (Diff.)</label>
+        <input id="ocr-val-trip" type="number" style="width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;">
+      </div>
+    </div>
+
+    <textarea id="ocr-raw" readonly style="width:100%;height:54px;background:#020813;border:1px solid #133c68;border-radius:8px;color:#94a3b8;font-size:0.68rem;padding:6px;margin-bottom:10px;"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" onclick="closeOcr()" style="padding:10px;border-radius:8px;background:#020813;border:1px solid #ff2a2a;color:#ff2a2a;font-weight:700;">✖ ABBRECHEN</button>
+      <button type="button" onclick="applyOcrResult()" style="padding:10px;border-radius:8px;background:#00f57a;border:none;color:#021208;font-weight:900;">✓ ÜBERNEHMEN</button>
+    </div>
+  </div>
+</div>
+<input id="ocr-file-in" type="file" accept="image/*" capture="environment" style="display:none" onchange="processOcrFile(event)">
+<script>
+let ocrTarget = '';
+
+(function initGuardianVision(){
+  const addBtn = (beforeEl, label, target) => {
+    if(!beforeEl) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.style.cssText = 'width:100%;padding:8px;margin-bottom:8px;border-radius:8px;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;font-size:0.75rem;font-weight:700;cursor:pointer;';
+    btn.onclick = () => {
+      ocrTarget = target;
+      const inp = document.getElementById('ocr-file-in');
+      inp.value = '';
+      inp.click();
+    };
+    beforeEl.parentNode.insertBefore(btn, beforeEl);
+  };
+
+  const boxSingle = document.getElementById('box-single');
+  if(boxSingle) addBtn(boxSingle.firstElementChild, '📷 Kassenbon / Zapfsäule scannen (Preis & Liter)', 'single');
+
+  const hvoInp = document.getElementById('f-hvo-p');
+  if(hvoInp) addBtn(hvoInp.closest('.row2'), '📷 HVO-Bon / Säule scannen', 'hvo');
+
+  const ultInp = document.getElementById('f-ult-p');
+  if(ultInp) addBtn(ultInp.closest('.row2'), '📷 Ultimate-Bon / Säule scannen', 'ult');
+
+  const kmInp = document.getElementById('f-km');
+  if(kmInp) addBtn(kmInp.closest('.row2') || kmInp, '📷 Tacho / Kilometerstand scannen', 'odo_fuel');
+
+  const dpfInp = document.getElementById('dpf-km');
+  if(dpfInp) addBtn(dpfInp, '📷 Tachostand für DPF-Log scannen', 'odo_dpf');
+})();
+
+function closeOcr(){ document.getElementById('ocr-modal').style.display = 'none'; }
+
+function calcOcrTrip(){
+  const odo = parseFloat(document.getElementById('ocr-val-odo').value) || 0;
+  const last = (typeof st !== 'undefined' && Number(st.lastOdo)) ? Number(st.lastOdo) : 0;
+  if(odo > 0 && last > 0 && odo > last){
+    document.getElementById('ocr-val-trip').value = Math.round(odo - last);
+  }
+}
+
+function processOcrFile(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  if(typeof Tesseract === 'undefined') return alert('OCR-Modul lädt noch oder ist offline nicht im Cache.');
+
+  const isOdo = ocrTarget.startsWith('odo');
+  document.getElementById('ocr-title').textContent = isOdo ? '📷 TACHO-SCANNER' : '📷 BON- & SÄULEN-SCANNER';
+  document.getElementById('ocr-badge').textContent = 'SCANNE...';
+  document.getElementById('ocr-bar').style.width = '10%';
+  document.getElementById('ocr-status').textContent = 'Optimiere Kontrast & Schärfe...';
+  document.getElementById('ocr-res-fuel').style.display = isOdo ? 'none' : 'grid';
+  document.getElementById('ocr-res-odo').style.display = isOdo ? 'grid' : 'none';
+  document.getElementById('ocr-modal').style.display = 'flex';
+
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = async () => {
+      const maxW = 1300;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+
+      const id = ctx.getImageData(0, 0, c.width, c.height);
+      const d = id.data;
+      for(let i = 0; i < d.length; i += 4){
+        const g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+        const adj = Math.min(255, Math.max(0, (g - 128) * 1.45 + 128));
+        d[i] = d[i+1] = d[i+2] = adj;
+      }
+      ctx.putImageData(id, 0, 0);
+      const url = c.toDataURL('image/jpeg', 0.9);
+      document.getElementById('ocr-img').src = url;
+
+      try {
+        const worker = await Tesseract.createWorker('deu+eng', 1, {
+          logger: m => {
+            if(m.status === 'recognizing text'){
+              const p = Math.round(m.progress * 100);
+              document.getElementById('ocr-bar').style.width = p + '%';
+              document.getElementById('ocr-status').textContent = `Erkenne Zahlen: ${p}%`;
+            }
+          }
+        });
+        const res = await worker.recognize(url);
+        await worker.terminate();
+
+        const txt = res.data.text || '';
+        document.getElementById('ocr-raw').value = txt.trim();
+        document.getElementById('ocr-bar').style.width = '100%';
+        document.getElementById('ocr-badge').textContent = 'FERTIG';
+        document.getElementById('ocr-status').textContent = 'Werte prüfen und übernehmen:';
+
+        const clean = txt.replace(/,/g, '.');
+        if(isOdo){
+          const odoM = clean.match(/\b[1-9]\d{4,5}\b/);
+          const tripM = clean.match(/\b\d{2,4}\.\d\b/);
+          const odoVal = odoM ? parseInt(odoM[0], 10) : '';
+          document.getElementById('ocr-val-odo').value = odoVal;
+          const last = (typeof st !== 'undefined' && Number(st.lastOdo)) ? Number(st.lastOdo) : 0;
+          if(odoVal && last > 0 && odoVal > last){
+            document.getElementById('ocr-val-trip').value = Math.round(odoVal - last);
+          } else {
+            document.getElementById('ocr-val-trip').value = tripM ? Math.round(parseFloat(tripM[0])) : '';
+          }
+        } else {
+          const pM = clean.match(/\b[1-3]\.\d{3}\b/);
+          const lM = clean.match(/(\d{1,3}\.\d{1,2})\s*(?:l|ltr|liter)\b/i) || clean.match(/\b([1-9]\d?\.\d{2})\b/);
+          document.getElementById('ocr-val-p').value = pM ? parseFloat(pM[0]) : '';
+          document.getElementById('ocr-val-l').value = lM ? parseFloat(lM[1] || lM[0]) : '';
+        }
+      } catch {
+        document.getElementById('ocr-badge').textContent = 'FEHLER';
+        document.getElementById('ocr-status').textContent = 'Scan fehlgeschlagen – bitte näher heranzoomen.';
+      }
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function applyOcrResult(){
+  if(ocrTarget.startsWith('odo')){
+    const odo = parseFloat(document.getElementById('ocr-val-odo').value) || 0;
+    const trip = parseFloat(document.getElementById('ocr-val-trip').value) || 0;
+    if(ocrTarget === 'odo_fuel'){
+      if(trip > 0) document.getElementById('f-km').value = Math.round(trip);
+      else if(odo > 0 && odo < 2500) document.getElementById('f-km').value = Math.round(odo);
+      if(odo >= 2500 && typeof st !== 'undefined'){ st.lastOdo = Math.round(odo); if(typeof save === 'function') save(); }
+    } else if(ocrTarget === 'odo_dpf' && odo > 0){
+      document.getElementById('dpf-km').value = Math.round(odo);
+    }
+  } else {
+    const p = parseFloat(document.getElementById('ocr-val-p').value) || 0;
+    const l = parseFloat(document.getElementById('ocr-val-l').value) || 0;
+    if(ocrTarget === 'single'){
+      if(p > 0) document.getElementById('f-price').value = p.toFixed(3);
+      if(l > 0) document.getElementById('f-lit').value = l.toFixed(1);
+    } else if(ocrTarget === 'hvo'){
+      if(p > 0) document.getElementById('f-hvo-p').value = p.toFixed(3);
+      if(l > 0) document.getElementById('f-hvo-l').value = l.toFixed(1);
+    } else if(ocrTarget === 'ult'){
+      if(p > 0) document.getElementById('f-ult-p').value = p.toFixed(3);
+      if(l > 0) document.getElementById('f-ult-l').value = l.toFixed(1);
+    }
+    if(typeof recalcAdditive === 'function') recalcAdditive();
+  }
+  closeOcr();
+}
+</script>
+<script>
+/* ============================================================================
+   ENGINE-GUARDIAN ® – UPGRADE ETAPPE 2.5 + 3
+   (Log-Edit/Delete + Bon-Nachscan + 50km-Multi-Radar + HVO/Ult-Preishistorie)
+   ============================================================================ */
+let editFuelIdx = -1;
+let lastStationsCache = [];
+
+(function initGuardianUpgrade(){
+  const stList = document.getElementById('st-list');
+  if(stList && !document.getElementById('radar-tools')){
+    const tools = document.createElement('div');
+    tools.id = 'radar-tools';
+    tools.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;">
+        <input id="st-filter" class="inp" style="margin-bottom:0;font-size:0.78rem;" placeholder="🔍 Filter: AVIA, Aral, Nürtingen, SWE..." oninput="renderStations()">
+        <button type="button" class="tbtn on" style="padding:8px 10px;white-space:nowrap;" onclick="refreshRadarNow()">🔄 Aktualisieren</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.69rem;color:#94a3b8;margin-bottom:8px;">
+        <span>ℹ️ API zeigt <b>Diesel (B7)</b> • HVO/Ult. ca. +12–22 Ct.</span>
+        <span id="radar-ts" style="color:var(--cyan);">Stand: --:--</span>
+      </div>
+      <div id="my-price-hist" style="font-size:0.72rem;color:var(--green);margin-bottom:8px;"></div>
+    `;
+    stList.parentNode.insertBefore(tools, stList);
+  }
+
+  if(!document.getElementById('edit-log-modal')){
+    const m = document.createElement('div');
+    m.id = 'edit-log-modal';
+    m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(2,8,19,0.95);z-index:9997;align-items:center;justify-content:center;padding:16px;overflow-y:auto;';
+    m.innerHTML = `
+      <div style="width:100%;max-width:450px;background:#071930;border:1px solid #00f57a;border-radius:16px;padding:16px;color:#f1f5f9;">
+        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.82rem;color:#00f57a;margin-bottom:10px;">
+          <span>✏️ TANKEINTRAG BEARBEITEN</span>
+          <span id="ed-date" style="color:#94a3b8;"></span>
+        </div>
+
+        <div id="ed-mix-fields">
+          <div style="background:rgba(2,10,22,0.8);border:1px solid #133c68;border-radius:10px;padding:8px;margin-bottom:8px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#38bdf8;margin-bottom:4px;">TEIL 1: HVO 100</div>
+            <button type="button" onclick="startOcrScan('ed_hvo')" style="width:100%;padding:7px;margin-bottom:6px;border-radius:7px;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;font-size:0.73rem;font-weight:700;">📷 HVO-Rechnung nachfotografieren</button>
+            <div class="row2">
+              <div><label class="lbl">HVO Preis (€/L)</label><input id="ed-hp" type="number" step="0.001" class="inp"></div>
+              <div><label class="lbl">HVO Liter</label><input id="ed-hl" type="number" step="0.1" class="inp"></div>
+            </div>
+            <input id="ed-s1" type="text" class="inp" style="margin-bottom:0" placeholder="Station 1 (HVO)">
+          </div>
+
+          <div style="background:rgba(2,10,22,0.8);border:1px solid #133c68;border-radius:10px;padding:8px;margin-bottom:8px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#00f57a;margin-bottom:4px;">TEIL 2: ARAL ULTIMATE</div>
+            <button type="button" onclick="startOcrScan('ed_ult')" style="width:100%;padding:7px;margin-bottom:6px;border-radius:7px;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;font-size:0.73rem;font-weight:700;">📷 Ultimate-Rechnung nachfotografieren</button>
+            <div class="row2">
+              <div><label class="lbl">Ultimate Preis (€/L)</label><input id="ed-up" type="number" step="0.001" class="inp"></div>
+              <div><label class="lbl">Ultimate Liter</label><input id="ed-ul" type="number" step="0.1" class="inp"></div>
+            </div>
+            <input id="ed-s2" type="text" class="inp" style="margin-bottom:0" placeholder="Station 2 (Ultimate)">
+          </div>
+        </div>
+
+        <div id="ed-single-fields" style="display:none;">
+          <button type="button" onclick="startOcrScan('ed_single')" style="width:100%;padding:7px;margin-bottom:6px;border-radius:7px;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;font-size:0.73rem;font-weight:700;">📷 Tankrechnung nachfotografieren</button>
+          <div class="row2">
+            <div><label class="lbl">Preis (€/L)</label><input id="ed-p" type="number" step="0.001" class="inp"></div>
+            <div><label class="lbl">Liter</label><input id="ed-l" type="number" step="0.1" class="inp"></div>
+          </div>
+          <input id="ed-st" type="text" class="inp" placeholder="Tankstation">
+        </div>
+
+        <div class="row2">
+          <div><label class="lbl">Gefahrene km</label><input id="ed-km" type="number" class="inp"></div>
+          <div><label class="lbl">Additiv (ml)</label><input id="ed-add-ml" type="number" class="inp"></div>
+        </div>
+
+        <div class="row2" style="margin-top:4px;">
+          <button type="button" class="tbtn" onclick="closeEditLog()" style="border-color:var(--red);color:var(--red);">✖ ABBRECHEN</button>
+          <button type="button" class="btn-start-neon" style="padding:10px;font-size:0.8rem;" onclick="saveEditedLog()">✓ ÄNDERUNG SPEICHERN</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+})();
+
+function startOcrScan(target){
+  ocrTarget = target;
+  const inp = document.getElementById('ocr-file-in');
+  inp.value = '';
+  inp.click();
+}
+
+function refreshRadarNow(){
+  const isGps = document.getElementById('b-gps').classList.contains('on');
+  if(isGps) loadLive(coords.lat, coords.lng);
+  else loadLive(homeCoords.lat, homeCoords.lng, 18);
+}
+
+window.setLoc = function(m){
+  document.getElementById('rad-sel').style.display = m==='gps'?'block':'none';
+  document.getElementById('loc-lbl').textContent = m==='home'?'ALTENRIET / NÜRTINGEN (18 KM)':'GPS UNTERWEGS';
+  document.getElementById('b-home').classList.toggle('on', m==='home');
+  document.getElementById('b-gps').classList.toggle('on', m==='gps');
+  if(m==='home') loadLive(homeCoords.lat, homeCoords.lng, 18);
+};
+
+window.loadLive = async function(lat, lng, fixedRad){
+  const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+  const box = document.getElementById('st-list');
+  box.innerHTML = `<div style="font-size:0.8rem;color:var(--cyan);">Lade Live-Preise (${rad === 50 ? '50 km Multi-Point-Scan' : rad + ' km'})...</div>`;
+  try{
+    const base = 'https://creativecommons.' + 'tankerkoenig.de' + '/json/list.php';
+    const ts = Date.now();
+    const points = rad >= 50 ? [
+      {la: lat, ln: lng, r: 25},
+      {la: lat + 0.22, ln: lng, r: 25},
+      {la: lat - 0.22, ln: lng, r: 25},
+      {la: lat, ln: lng + 0.33, r: 25},
+      {la: lat, ln: lng - 0.33, r: 25}
+    ] : [{la: lat, ln: lng, r: Math.min(25, rad)}];
+
+    const responses = await Promise.all(
+      points.map(pt => fetch(`${base}?lat=${pt.la.toFixed(4)}&lng=${pt.ln.toFixed(4)}&rad=${pt.r}&sort=price&type=diesel&apikey=${st.key}&_t=${ts}`).then(r => r.json()))
+    );
+
+    const mapById = new Map();
+    responses.forEach(d => {
+      if(d && d.ok && Array.isArray(d.stations)){
+        d.stations.forEach(s => { if(!mapById.has(s.id)) mapById.set(s.id, s); });
+      }
+    });
+
+    lastStationsCache = Array.from(mapById.values()).sort((a, b) => (a.price || 99) - (b.price || 99));
+    const now = new Date();
+    const tsEl = document.getElementById('radar-ts');
+    if(tsEl) tsEl.textContent = `Stand: ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} Uhr`;
+    renderStations();
+  }catch{
+    box.innerHTML = '<div style="font-size:0.8rem;color:var(--amber);">Live-Abruf fehlgeschlagen – prüfe API-Key oder Internetverbindung.</div>';
+  }
+};
+
+function renderStations(){
+  const box = document.getElementById('st-list');
+  if(!box) return;
+  const q = (document.getElementById('st-filter')?.value || '').trim().toLowerCase();
+  const filtered = lastStationsCache.filter(s => {
+    if(!q) return true;
+    const hay = `${s.name} ${s.brand} ${s.place} ${s.street}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if(filtered.length === 0){
+    box.innerHTML = `<div style="font-size:0.8rem;color:#94a3b8;">Keine Tankstelle für „${q}“ im gewählten Umkreis gefunden. Tipp: Bei GPS Unterwegs „25 km“ oder „50 km Multi-Scan“ wählen.</div>`;
+    return;
+  }
+
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  box.innerHTML = filtered.slice(0, 35).map(s => {
+    const priceStr = s.price ? s.price.toFixed(3) + ' €' : 'geschlossen';
+    const safeName = (s.brand || s.name).replace(/'/g, "");
+    const isHvoBrand = /avia|swe|südwest|hvo|sprint|roth|bft/i.test(`${s.name} ${s.brand}`);
+    const isUltBrand = /aral/i.test(`${s.name} ${s.brand}`);
+    const tag = isHvoBrand ? ' <span style="color:var(--cyan);font-size:0.7rem;">• HVO-Kandidat</span>' : (isUltBrand ? ' <span style="color:var(--green);font-size:0.7rem;">• Ultimate-Kandidat</span>' : '');
+    return `<div class="st-item">
+      <div>
+        <b>${s.name}</b>${tag}<br>
+        <small style="color:#94a3b8">${s.place} • ${s.dist} km • Diesel (B7): <b style="color:var(--green)">${priceStr}</b></small><br>
+        ${s.price ? `
+          <button class="btn-take" onclick="takePrice('${safeName}', ${s.price}, 1)">➔ Station 1 (HVO)</button>
+          <button class="btn-take" onclick="takePrice('${safeName}', ${s.price}, 2)">➔ Station 2 (Ult.)</button>
+        ` : ''}
+      </div>
+      <a class="rmap" target="_blank" rel="noopener" href="${gmap}${s.lat},${s.lng}">Route ➔</a>
+    </div>`;
+  }).join('');
+}
+
+window.addFuel = function(){
+  const mode = document.getElementById('f-type').value;
+const m = parseInt(document.getElementById('f-man').value, 10) || 0;
+const k = parseFloat(document.getElementById('f-km').value) || 0;
+const curOdo = parseFloat(document.getElementById('f-odo-cur').value) || 0;
+const addKey = st.activeAdd || 'mannol9930';
+let totalL = 0, avgPrice = 0, label = mode, stationText = '';
+let entryMeta = { mode, km: k, addMl: m, addKey };
+if(mode === 'Mix HVO/Ultimate'){
+const hp = parseFloat(document.getElementById('f-hvo-p').value) || 0;
+const hl = parseFloat(document.getElementById('f-hvo-l').value) || 0;
+const up = parseFloat(document.getElementById('f-ult-p').value) || 0;
+const ul = parseFloat(document.getElementById('f-ult-l').value) || 0;
+const s1 = document.getElementById('f-st-hvo').value.trim();
+const s2 = document.getElementById('f-st-ult').value.trim();
+totalL = hl + ul;
+if(totalL <= 0 || (!hp && !up)) return alert('Bitte Liter und Preise für HVO / Ultimate eingeben.');
+avgPrice = ((hp * hl) + (up * ul)) / totalL;
+label = Mix (${hl.toFixed(1)}L HVO + ${ul.toFixed(1)}L Ult.);
+stationText = [s1, s2].filter(Boolean).join(' + ');
+Object.assign(entryMeta, { hp, hl, up, ul, s1, s2 });
+} else {
+const p = parseFloat(document.getElementById('f-price').value) || 0;
+const l = parseFloat(document.getElementById('f-lit').value) || 0;
+stationText = document.getElementById('f-st').value.trim();
+if(p <= 0 || l <= 0) return alert('Bitte Preis und Liter eingeben.');
+totalL = l; avgPrice = p;
+Object.assign(entryMeta, { p, l, s1: stationText });
+}
+const c = k > 0 ? ((totalL / k) * 100).toFixed(2) : '';
+const addLabel = m > 0 ? ${m}ml ${additivePresets[addKey].name} : '';
+st.fuel.unshift({
+d: new Date().toLocaleDateString('de-DE'),
+t: label, p: avgPrice.toFixed(3), l: totalL.toFixed(1),
+c, st: stationText, add: addLabel, meta: entryMeta
+});
+if(m > 0 && addKey !== 'none'){
+st.stocks[addKey] = Math.max(0, (st.stocks[addKey] || 0) - m);
+}
+if(curOdo > 0){
+st.lastOdo = Math.round(curOdo);
+document.getElementById('f-odo-cur').value = '';
+} else if(k > 0 && st.lastOdo > 0){
+st.lastOdo = Math.round(st.lastOdo + k);
+}
+if(k > 0){
+const cap = st.tankCap || 73;
+st.inj = Math.max(0, st.inj - k);
+document.getElementById('rng-lbl').textContent = (${Math.round((cap * 100) / (totalL / k * 100))}km);
+}
+save(); upd();
+};
+function deleteFuelLog(idx){
+const item = st.fuel[idx];
+if(!item) return;
+if(!confirm(Eintrag vom ${item.d} (${item.t}) wirklich löschen?)) return;
+const mlMatch = (item.add || '').match(/^(\d+)\s*ml/);
+const usedMl = item.meta?.addMl || (mlMatch ? parseInt(mlMatch[1], 10) : 0);
+const addKey = item.meta?.addKey || st.activeAdd || 'mannol9930';
+if(usedMl > 0 && addKey !== 'none' && confirm(Sollen die ${usedMl} ml Additiv wieder in den Vorrat zurückgebucht werden?)){
+st.stocks[addKey] = (st.stocks[addKey] || 0) + usedMl;
+}
+st.fuel.splice(idx, 1);
+save(); upd();
+}
+function openEditFuelLog(idx){
+const item = st.fuel[idx];
+if(!item) return;
+editFuelIdx = idx;
+document.getElementById('ed-date').textContent = item.d;
+const isMix = item.t.startsWith('Mix');
+document.getElementById('ed-mix-fields').style.display = isMix ? 'block' : 'none';
+document.getElementById('ed-single-fields').style.display = isMix ? 'none' : 'block';
+const mlMatch = (item.add || '').match(/^(\d+)\s*ml/);
+const oldMl = item.meta?.addMl ?? (mlMatch ? parseInt(mlMatch[1], 10) : 0);
+const oldKm = item.meta?.km ?? (item.c && parseFloat(item.c) > 0 ? Math.round((parseFloat(item.l) * 100) / parseFloat(item.c)) : '');
+document.getElementById('ed-km').value = oldKm;
+document.getElementById('ed-add-ml').value = oldMl;
+if(isMix){
+const mMatch = item.t.match(/([\d.]+)L HVO + ([\d.]+)L Ult/);
+const sts = (item.st || '').split(' + ');
+document.getElementById('ed-hp').value = item.meta?.hp || item.p;
+document.getElementById('ed-hl').value = item.meta?.hl ?? (mMatch ? mMatch[1] : '');
+document.getElementById('ed-up').value = item.meta?.up || item.p;
+document.getElementById('ed-ul').value = item.meta?.ul ?? (mMatch ? mMatch[2] : '');
+document.getElementById('ed-s1').value = item.meta?.s1 ?? (sts[0] || '');
+document.getElementById('ed-s2').value = item.meta?.s2 ?? (sts[1] || '');
+} else {
+document.getElementById('ed-p').value = item.meta?.p || item.p;
+document.getElementById('ed-l').value = item.meta?.l || item.l;
+document.getElementById('ed-st').value = item.st || '';
+}
+document.getElementById('edit-log-modal').style.display = 'flex';
+}
+function closeEditLog(){
+document.getElementById('edit-log-modal').style.display = 'none';
+editFuelIdx = -1;
+}
+function saveEditedLog(){
+if(editFuelIdx < 0 || !st.fuel[editFuelIdx]) return;
+const item = st.fuel[editFuelIdx];
+const isMix = item.t.startsWith('Mix');
+const k = parseFloat(document.getElementById('ed-km').value) || 0;
+const newMl = parseInt(document.getElementById('ed-add-ml').value, 10) || 0;
+const mlMatch = (item.add || '').match(/^(\d+)\s*ml/);
+const oldMl = item.meta?.addMl ?? (mlMatch ? parseInt(mlMatch[1], 10) : 0);
+const addKey = item.meta?.addKey || st.activeAdd || 'mannol9930';
+let totalL = 0, avgPrice = 0, label = item.t, stationText = '';
+let meta = { ...(item.meta || {}), km: k, addMl: newMl, addKey };
+if(isMix){
+const hp = parseFloat(document.getElementById('ed-hp').value) || 0;
+const hl = parseFloat(document.getElementById('ed-hl').value) || 0;
+const up = parseFloat(document.getElementById('ed-up').value) || 0;
+const ul = parseFloat(document.getElementById('ed-ul').value) || 0;
+const s1 = document.getElementById('ed-s1').value.trim();
+const s2 = document.getElementById('ed-s2').value.trim();
+totalL = hl + ul;
+if(totalL <= 0) return alert('Bitte Liter eingeben.');
+avgPrice = ((hp * hl) + (up * ul)) / totalL;
+label = Mix (${hl.toFixed(1)}L HVO + ${ul.toFixed(1)}L Ult.);
+stationText = [s1, s2].filter(Boolean).join(' + ');
+Object.assign(meta, { mode: 'Mix HVO/Ultimate', hp, hl, up, ul, s1, s2 });
+} else {
+const p = parseFloat(document.getElementById('ed-p').value) || 0;
+const l = parseFloat(document.getElementById('ed-l').value) || 0;
+stationText = document.getElementById('ed-st').value.trim();
+if(l <= 0) return alert('Bitte Liter eingeben.');
+totalL = l; avgPrice = p;
+Object.assign(meta, { p, l, s1: stationText });
+}
+if(addKey !== 'none' && newMl !== oldMl){
+st.stocks[addKey] = Math.max(0, (st.stocks[addKey] || 0) - (newMl - oldMl));
+}
+item.t = label;
+item.p = avgPrice.toFixed(3);
+item.l = totalL.toFixed(1);
+item.c = k > 0 ? ((totalL / k) * 100).toFixed(2) : '';
+item.st = stationText;
+item.add = newMl > 0 ? ${newMl}ml ${additivePresets[addKey]?.name || 'Additiv'} : '';
+item.meta = meta;
+save(); upd(); closeEditLog();
+}
+const origUpd = window.upd;
+window.upd = function(){
+  origUpd();
+  const fLogs = document.getElementById('f-logs');
+  if(fLogs){
+    fLogs.innerHTML = st.fuel.map((x, idx) =>
+      '<div style="padding:7px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div>' + x.d + ': <b>' + x.t + '</b> (' + x.l + 'L @ &Oslash; ' + x.p + '&euro;) ' +
+          (x.add ? '&bull; ' + x.add : '') +
+          (x.c ? ' &bull; <b style="color:var(--green)">' + x.c + ' L/100km</b>' : '') +
+          (x.st ? '<br><small style="color:#94a3b8">&#128205; ' + x.st + '</small>' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+          '<button type="button" onclick="openEditFuelLog(' + idx + ')" style="background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;border-radius:6px;padding:4px 7px;font-size:0.72rem;cursor:pointer;">&#9999;&#65039;</button>' +
+          '<button type="button" onclick="deleteFuelLog(' + idx + ')" style="background:rgba(255,42,42,0.15);border:1px solid #ff2a2a;color:#ff2a2a;border-radius:6px;padding:4px 7px;font-size:0.72rem;cursor:pointer;">&#128465;&#65039;</button>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+  const histEl = document.getElementById('my-price-hist');
+  if(histEl){
+    const lastHvo = st.fuel.find(x => (x.meta && x.meta.hp > 0) || x.t === 'HVO 100');
+    const lastUlt = st.fuel.find(x => (x.meta && x.meta.up > 0) || x.t === 'Aral Ultimate');
+    const hvoTxt = lastHvo ? 'HVO 100: <b>' + Number((lastHvo.meta && lastHvo.meta.hp) || lastHvo.p).toFixed(3) + ' &euro;</b> (' + lastHvo.d + ')' : '';
+    const ultTxt = lastUlt ? 'Ultimate: <b>' + Number((lastUlt.meta && lastUlt.meta.up) || lastUlt.p).toFixed(3) + ' &euro;</b> (' + lastUlt.d + ')' : '';
+    histEl.innerHTML = (hvoTxt || ultTxt) ? '&#128202; Deine letzten Preise: ' + [hvoTxt, ultTxt].filter(Boolean).join(' &bull; ') : '';
+  }
+};
+const origApplyOcr = window.applyOcrResult;
+window.applyOcrResult = function(){
+const p = parseFloat(document.getElementById('ocr-val-p').value) || 0;
+const l = parseFloat(document.getElementById('ocr-val-l').value) || 0;
+if(ocrTarget === 'ed_single'){
+if(p > 0) document.getElementById('ed-p').value = p.toFixed(3);
+if(l > 0) document.getElementById('ed-l').value = l.toFixed(1);
+closeOcr();
+return;
+} else if(ocrTarget === 'ed_hvo'){
+if(p > 0) document.getElementById('ed-hp').value = p.toFixed(3);
+if(l > 0) document.getElementById('ed-hl').value = l.toFixed(1);
+closeOcr();
+return;
+} else if(ocrTarget === 'ed_ult'){
+if(p > 0) document.getElementById('ed-up').value = p.toFixed(3);
+if(l > 0) document.getElementById('ed-ul').value = l.toFixed(1);
+closeOcr();
+return;
+}
+origApplyOcr();
+};
+upd();
+setLoc('home');
+</script>
+<script>
+let editFuelIdx = -1;
+
+function mk(t, s, h) {
+  const e = document.createElement(t);
+  if (s) e.style.cssText = s;
+  if (h) e.innerHTML = h;
+  return e;
+}
+
+function deleteFuelLog(i) {
+  const x = st.fuel[i];
+  if (!x || !confirm('Eintrag vom ' + x.d + ' loeschen?')) return;
+  const mm = (x.add || '').match(/^(\d+)\s*ml/);
+  const um = (x.meta && x.meta.addMl) || (mm ? parseInt(mm[1], 10) : 0);
+  const ak = (x.meta && x.meta.addKey) || st.activeAdd || 'mannol9930';
+  if (um > 0 && ak !== 'none' && confirm(um + ' ml Additiv wieder in den Vorrat buchen?')) {
+    st.stocks[ak] = (st.stocks[ak] || 0) + um;
+  }
+  st.fuel.splice(i, 1);
+  save(); upd();
+}
+
+function openEditFuelLog(i) {
+  const x = st.fuel[i];
+  if (!x) return;
+  editFuelIdx = i;
+  let m = document.getElementById('ed-modal');
+  if (!m) {
+    m = mk('div', 'display:flex;position:fixed;inset:0;background:rgba(2,8,19,0.95);z-index:9997;align-items:center;justify-content:center;padding:16px;');
+    m.id = 'ed-modal';
+    const b = mk('div', 'width:100%;max-width:420px;background:#071930;border:1px solid #00f57a;border-radius:16px;padding:16px;color:#fff;');
+    b.id = 'ed-box';
+    m.appendChild(b);
+    document.body.appendChild(m);
+  }
+  const b = document.getElementById('ed-box');
+  b.innerHTML = '';
+  b.appendChild(mk('div', 'font-weight:800;color:#00f57a;margin-bottom:10px;', 'TANKEINTRAG BEARBEITEN (' + x.d + ')'));
+
+  const addInp = (lbl, id, val, step) => {
+    b.appendChild(mk('label', 'display:block;font-size:0.72rem;color:#94a3b8;', lbl));
+    const inp = mk('input', 'width:100%;padding:8px;margin-bottom:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;');
+    inp.id = id; inp.value = val;
+    if (step) { inp.type = 'number'; inp.step = step; }
+    b.appendChild(inp);
+  };
+
+  const scanBtn = (lbl, tgt) => {
+    const bt = mk('button', 'width:100%;padding:7px;margin-bottom:8px;border-radius:8px;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;font-size:0.74rem;font-weight:700;', lbl);
+    bt.type = 'button';
+    bt.onclick = () => { ocrTarget = tgt; const fi = document.getElementById('ocr-file-in'); fi.value = ''; fi.click(); };
+    b.appendChild(bt);
+  };
+
+  const isM = x.t.startsWith('Mix');
+  if (isM) {
+    const m2 = x.t.match(/([\d.]+)L HVO \+ ([\d.]+)L Ult/);
+    const sts = (x.st || '').split(' + ');
+    scanBtn('HVO-Bon nachfotografieren', 'ed_hvo');
+    addInp('HVO Preis (Eur/L)', 'ed-hp', (x.meta && x.meta.hp) || x.p, '0.001');
+    addInp('HVO Liter', 'ed-hl', (x.meta && x.meta.hl !== undefined) ? x.meta.hl : (m2 ? m2[1] : ''), '0.1');
+    addInp('Station 1 (HVO)', 'ed-s1', (x.meta && x.meta.s1 !== undefined) ? x.meta.s1 : (sts[0] || ''));
+    scanBtn('Ultimate-Bon nachfotografieren', 'ed_ult');
+    addInp('Ultimate Preis (Eur/L)', 'ed-up', (x.meta && x.meta.up) || x.p, '0.001');
+    addInp('Ultimate Liter', 'ed-ul', (x.meta && x.meta.ul !== undefined) ? x.meta.ul : (m2 ? m2[2] : ''), '0.1');
+    addInp('Station 2 (Ultimate)', 'ed-s2', (x.meta && x.meta.s2 !== undefined) ? x.meta.s2 : (sts[1] || ''));
+  } else {
+    scanBtn('Tankrechnung nachfotografieren', 'ed_single');
+    addInp('Preis (Eur/L)', 'ed-p', (x.meta && x.meta.p) || x.p, '0.001');
+    addInp('Liter', 'ed-l', (x.meta && x.meta.l) || x.l, '0.1');
+    addInp('Tankstation', 'ed-st', x.st || '');
+  }
+  const oK = (x.meta && x.meta.km) ? x.meta.km : (x.c && parseFloat(x.c) > 0 ? Math.round((parseFloat(x.l) * 100) / parseFloat(x.c)) : '');
+  addInp('Gefahrene km', 'ed-km', oK, '1');
+
+  const row = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;');
+  const cBtn = mk('button', 'padding:10px;border-radius:8px;background:#020813;border:1px solid #ff2a2a;color:#ff2a2a;font-weight:700;', 'ABBRECHEN');
+  cBtn.type = 'button'; cBtn.onclick = () => { m.style.display = 'none'; };
+  const sBtn = mk('button', 'padding:10px;border-radius:8px;background:#00f57a;border:none;color:#021208;font-weight:900;', 'SPEICHERN');
+  sBtn.type = 'button'; sBtn.onclick = saveEditedLog;
+  row.append(cBtn, sBtn);
+  b.appendChild(row);
+  m.style.display = 'flex';
+}
+
+function saveEditedLog() {
+  const x = st.fuel[editFuelIdx];
+  if (!x) return;
+  const k = parseFloat(document.getElementById('ed-km').value) || 0;
+  let tL = 0, aP = 0, lb = x.t, sT = '', mt = Object.assign({}, x.meta || {}, { km: k });
+  if (x.t.startsWith('Mix')) {
+    const hp = parseFloat(document.getElementById('ed-hp').value) || 0, hl = parseFloat(document.getElementById('ed-hl').value) || 0;
+    const up = parseFloat(document.getElementById('ed-up').value) || 0, ul = parseFloat(document.getElementById('ed-ul').value) || 0;
+    const s1 = document.getElementById('ed-s1').value.trim(), s2 = document.getElementById('ed-s2').value.trim();
+    tL = hl + ul; if (tL <= 0) return alert('Bitte Liter eingeben.');
+    aP = ((hp * hl) + (up * ul)) / tL;
+    lb = 'Mix (' + hl.toFixed(1) + 'L HVO + ' + ul.toFixed(1) + 'L Ult.)';
+    sT = [s1, s2].filter(Boolean).join(' + ');
+    Object.assign(mt, { hp, hl, up, ul, s1, s2 });
+  } else {
+    const p = parseFloat(document.getElementById('ed-p').value) || 0, l = parseFloat(document.getElementById('ed-l').value) || 0;
+    sT = document.getElementById('ed-st').value.trim();
+    if (l <= 0) return alert('Bitte Liter eingeben.');
+    tL = l; aP = p; Object.assign(mt, { p, l, s1: sT });
+  }
+  x.t = lb; x.p = aP.toFixed(3); x.l = tL.toFixed(1);
+  x.c = k > 0 ? ((tL / k) * 100).toFixed(2) : ''; x.st = sT; x.meta = mt;
+  save(); upd();
+  document.getElementById('ed-modal').style.display = 'none';
+}
+
+const oldUpd = window.upd;
+window.upd = function() {
+  oldUpd();
+  const f = document.getElementById('f-logs');
+  if (!f) return;
+  f.innerHTML = '';
+  st.fuel.forEach((x, i) => {
+    const r = mk('div', 'padding:7px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;');
+    const txt = mk('div', '', x.d + ': <b>' + x.t + '</b> (' + x.l + 'L @ ' + x.p + ' Eur)' + (x.add ? ' | ' + x.add : '') + (x.c ? ' | <b style="color:var(--green)">' + x.c + ' L/100km</b>' : '') + (x.st ? '<br><small style="color:#94a3b8">Ort: ' + x.st + '</small>' : ''));
+    const bs = mk('div', 'display:flex;gap:4px;flex-shrink:0;');
+    const bE = mk('button', 'background:rgba(56,189,248,0.15);border:1px solid #38bdf8;color:#38bdf8;border-radius:6px;padding:4px 7px;font-size:0.72rem;cursor:pointer;', 'Edit');
+    bE.type = 'button'; bE.onclick = () => openEditFuelLog(i);
+    const bD = mk('button', 'background:rgba(255,42,42,0.15);border:1px solid #ff2a2a;color:#ff2a2a;border-radius:6px;padding:4px 7px;font-size:0.72rem;cursor:pointer;', 'Del');
+    bD.type = 'button'; bD.onclick = () => deleteFuelLog(i);
+    bs.append(bE, bD); r.append(txt, bs); f.appendChild(r);
+  });
+};
+
+const oldOcr = window.applyOcrResult;
+window.applyOcrResult = function() {
+  const p = parseFloat(document.getElementById('ocr-val-p').value) || 0;
+  const l = parseFloat(document.getElementById('ocr-val-l').value) || 0;
+  if (ocrTarget === 'ed_single') { if (p > 0) document.getElementById('ed-p').value = p.toFixed(3); if (l > 0) document.getElementById('ed-l').value = l.toFixed(1); closeOcr(); return; }
+  if (ocrTarget === 'ed_hvo') { if (p > 0) document.getElementById('ed-hp').value = p.toFixed(3); if (l > 0) document.getElementById('ed-hl').value = l.toFixed(1); closeOcr(); return; }
+  if (ocrTarget === 'ed_ult') { if (p > 0) document.getElementById('ed-up').value = p.toFixed(3); if (l > 0) document.getElementById('ed-ul').value = l.toFixed(1); closeOcr(); return; }
+  oldOcr();
+};
+
+upd();
+</script>
+<script>
+let lastStationsCache = [];
+
+(function initRadarV13() {
+  const box = document.getElementById('st-list');
+  if (!box || document.getElementById('radar-tools')) return;
+
+  const tools = mk('div', 'margin-bottom:8px;');
+  tools.id = 'radar-tools';
+
+  const r1 = mk('div', 'display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px;');
+  const fInp = mk('input', 'width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #133c68;color:#fff;font-size:0.78rem;');
+  fInp.id = 'st-filter';
+  fInp.placeholder = 'Filter: AVIA, Aral, Reutlingen, Nuertingen, Neckartenzlingen...';
+  fInp.oninput = renderStations;
+
+  const rBtn = mk('button', 'background:rgba(0,245,122,0.14);border:1px solid #00f57a;color:#00f57a;padding:8px 10px;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;white-space:nowrap;');
+  rBtn.type = 'button';
+  rBtn.textContent = 'Aktualisieren';
+  rBtn.onclick = refreshRadarNow;
+  r1.append(fInp, rBtn);
+
+  const r2 = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;background:rgba(2,10,22,0.75);padding:7px;border-radius:8px;border:1px solid #133c68;');
+  const d1 = mk('div');
+  d1.appendChild(mk('label', 'font-size:0.66rem;color:#38bdf8;display:block;', 'HVO 100 Aufschlag (+Eur/L)'));
+  const iH = mk('input', 'width:100%;padding:5px;border-radius:6px;background:#020813;border:1px solid #133c68;color:#fff;font-size:0.78rem;');
+  iH.id = 'off-hvo'; iH.type = 'number'; iH.step = '0.01'; iH.value = '0.13'; iH.oninput = renderStations;
+  d1.appendChild(iH);
+
+  const d2 = mk('div');
+  d2.appendChild(mk('label', 'font-size:0.66rem;color:#00f57a;display:block;', 'Ultimate Aufschlag (+Eur/L)'));
+  const iU = mk('input', 'width:100%;padding:5px;border-radius:6px;background:#020813;border:1px solid #133c68;color:#fff;font-size:0.78rem;');
+  iU.id = 'off-ult'; iU.type = 'number'; iU.step = '0.01'; iU.value = '0.20'; iU.oninput = renderStations;
+  d2.appendChild(iU);
+  r2.append(d1, d2);
+
+  const bar = mk('div', 'display:flex;justify-content:space-between;font-size:0.69rem;color:#94a3b8;margin-bottom:4px;');
+  const leftInfo = mk('span', '', 'API zeigt Diesel (B7) | HVO/Ult. kalkuliert');
+  const tsEl = mk('span', 'color:#38bdf8;font-weight:700;', 'Stand: --:--');
+  tsEl.id = 'radar-ts';
+  bar.append(leftInfo, tsEl);
+
+  tools.append(r1, r2, bar);
+  box.parentNode.insertBefore(tools, box);
+})();
+
+function refreshRadarNow() {
+  const isGps = document.getElementById('b-gps').classList.contains('on');
+  if (isGps) loadLive(coords.lat, coords.lng);
+  else loadLive(homeCoords.lat, homeCoords.lng, 25);
+}
+
+window.setLoc = function(m) {
+  document.getElementById('rad-sel').style.display = m === 'gps' ? 'block' : 'none';
+  document.getElementById('loc-lbl').textContent = m === 'home' ? 'ALTENRIET / RT / NT (25 KM)' : 'GPS UNTERWEGS';
+  document.getElementById('b-home').classList.toggle('on', m === 'home');
+  document.getElementById('b-gps').classList.toggle('on', m === 'gps');
+  if (m === 'home') loadLive(homeCoords.lat, homeCoords.lng, 25);
+};
+
+window.loadLive = async function(lat, lng, fixedRad) {
+  const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+  const box = document.getElementById('st-list');
+  box.textContent = 'Suche ALLE Stationen (inkl. Reutlingen, Nuertingen, AVIA & ARAL)...';
+  try {
+    const base = 'https://creativecommons.' + 'tankerkoenig.de' + '/json/list.php';
+    const ts = Date.now();
+    const pts = rad >= 50 ? [
+      { la: lat, ln: lng, r: 25 },
+      { la: lat + 0.20, ln: lng, r: 25 },
+      { la: lat - 0.20, ln: lng, r: 25 },
+      { la: lat, ln: lng + 0.30, r: 25 },
+      { la: lat, ln: lng - 0.30, r: 25 }
+    ] : [{ la: lat, ln: lng, r: Math.max(25, Math.min(25, rad)) }];
+
+    const res = await Promise.all(
+      pts.map(p => fetch(base + '?lat=' + p.la.toFixed(4) + '&lng=' + p.ln.toFixed(4) + '&rad=' + p.r + '&type=all&apikey=' + st.key + '&_t=' + ts, { cache: 'no-store' }).then(r => r.json()))
+    );
+
+    const m = new Map();
+    res.forEach(d => {
+      if (d && d.ok && Array.isArray(d.stations)) {
+        d.stations.forEach(s => { if (!m.has(s.id)) m.set(s.id, s); });
+      }
+    });
+
+    lastStationsCache = Array.from(m.values()).sort((a, b) => {
+      const pa = (typeof a.diesel === 'number') ? a.diesel : 99;
+      const pb = (typeof b.diesel === 'number') ? b.diesel : 99;
+      return pa - pb;
+    });
+
+    const n = new Date();
+    const tsEl = document.getElementById('radar-ts');
+    if (tsEl) tsEl.textContent = 'Stand: ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ':' + String(n.getSeconds()).padStart(2, '0') + ' (' + lastStationsCache.length + ' Stat.)';
+    renderStations();
+  } catch (e) {
+    box.textContent = 'Live-Abruf fehlgeschlagen - pruefe API-Key oder Internetverbindung.';
+  }
+};
+
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+
+  const f = lastStationsCache.filter(s => !q || (s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q));
+  if (f.length === 0) {
+    box.textContent = 'Keine Station fuer "' + q + '" gefunden (' + lastStationsCache.length + ' Stationen geladen).';
+    return;
+  }
+
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+
+  f.slice(0, 80).forEach(s => {
+    const b7 = (typeof s.diesel === 'number') ? s.diesel : null;
+    const ps = b7 ? b7.toFixed(3) + ' Eur' : (s.isOpen ? 'k.A.' : 'geschlossen');
+    const eH = b7 ? (b7 + offHvo).toFixed(3) : '';
+    const eU = b7 ? (b7 + offUlt).toFixed(3) : '';
+    const sn = (s.brand || s.name).replace(/'/g, '');
+    const isH = /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(s.name + ' ' + s.brand);
+    const isU = /aral/i.test(s.name + ' ' + s.brand);
+    const tag = isH ? ' [HVO]' : (isU ? ' [Ultimate]' : '');
+
+    const row = mk('div', 'background:rgba(2,10,22,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:9px;padding:10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+    const left = mk('div', 'flex:1;');
+    left.appendChild(mk('b', '', s.name + tag));
+    left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;', s.place + ' (' + (s.street || '') + ') - ' + s.dist + ' km'));
+    left.appendChild(mk('div', 'font-size:0.74rem;color:#cbd5e1;margin-bottom:4px;', 'Diesel (B7): ' + ps + (b7 ? ' | HVO ~' + eH + ' | Ult. ~' + eU : '')));
+
+    if (b7) {
+      const bH = mk('button', 'background:rgba(0,245,122,0.14);border:1px solid #00f57a;color:#00f57a;padding:5px 8px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;margin-top:4px;margin-right:4px;', 'HVO (~' + eH + ')');
+      bH.type = 'button'; bH.onclick = () => takePrice(sn, parseFloat(eH), 1);
+      const bU = mk('button', 'background:rgba(0,245,122,0.14);border:1px solid #00f57a;color:#00f57a;padding:5px 8px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;margin-top:4px;margin-right:4px;', 'Ult. (~' + eU + ')');
+      bU.type = 'button'; bU.onclick = () => takePrice(sn, parseFloat(eU), 2);
+      left.append(bH, bU);
+    }
+
+    const wq = encodeURIComponent((s.brand || s.name) + ' ' + s.place + ' ' + (isU ? 'Ultimate Diesel' : 'HVO 100') + ' Preis');
+    const webL = mk('a', 'display:inline-block;margin-top:4px;font-size:0.7rem;color:#38bdf8;text-decoration:none;border:1px solid rgba(56,189,248,0.4);padding:4px 7px;border-radius:6px;', 'Meldepreis');
+    webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+    left.appendChild(webL);
+
+    const rLink = mk('a', 'color:#38bdf8;border:1px solid #38bdf8;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+    rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+
+    row.append(left, rLink);
+    box.appendChild(row);
+  });
+};
+
+setLoc('home');
+</script>
+<script>
+/* === UPGRADE V15: MARKEN-LOGIK (ARAL/AVIA) + ECHTER 50KM-SCAN + LIVE-KEY-CHECK === */
+window.loadLive = async function(lat, lng, fixedRad) {
+  const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+  const box = document.getElementById('st-list');
+  const isDemo = !st.key || st.key.startsWith('00000000');
+
+  box.textContent = isDemo
+    ? 'WARNUNG: Unter PROFIL AKTIV ist noch der Demo-Key hinterlegt! Bitte eigenen Tankerkoenig-Key eintragen.'
+    : 'Lade echte Live-Preise (' + rad + ' km Raster: Altenriet, RT, NT, Stuttgart)...';
+
+  try {
+    const base = 'https://creativecommons.' + 'tankerkoenig.de' + '/json/list.php';
+    const ts = Date.now();
+
+    // Gezieltes 5-Punkt-Raster fuer 50 km (deckt Stuttgart, Nuertingen, Reutlingen, Kirchheim & Tuebingen ab)
+    const pts = rad >= 50 ? [
+      { la: lat, ln: lng, r: 25 },
+      { la: lat + 0.18, ln: lng, r: 25 },
+      { la: lat - 0.15, ln: lng, r: 25 },
+      { la: lat, ln: lng + 0.25, r: 25 },
+      { la: lat, ln: lng - 0.25, r: 25 }
+    ] : [{ la: lat, ln: lng, r: Math.min(25, rad) }];
+
+    const res = await Promise.all(
+      pts.map(p => fetch(base + '?lat=' + p.la.toFixed(4) + '&lng=' + p.ln.toFixed(4) + '&rad=' + p.r + '&sort=dist&type=diesel&apikey=' + st.key + '&_t=' + ts, { cache: 'no-store' }).then(r => r.json()))
+    );
+
+    const m = new Map();
+    res.forEach(d => {
+      if (d && d.ok && Array.isArray(d.stations)) {
+        d.stations.forEach(s => { if (!m.has(s.id)) m.set(s.id, s); });
+      }
+    });
+
+    lastStationsCache = Array.from(m.values()).sort((a, b) => (a.price || 99) - (b.price || 99));
+
+    const n = new Date();
+    const tsEl = document.getElementById('radar-ts');
+    if (tsEl) {
+      tsEl.textContent = (isDemo ? 'DEMO-KEY! ' : 'LIVE ') +
+        String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') +
+        ' Uhr (' + lastStationsCache.length + ' Stat.)';
+      tsEl.style.color = isDemo ? '#ff2a2a' : '#00f57a';
+    }
+    renderStations();
+  } catch (e) {
+    box.textContent = 'Fehler beim Live-Abruf - bitte Internetverbindung und Tankerkoenig-Key unter PROFIL AKTIV pruefen.';
+  }
+};
+
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+
+  const f = lastStationsCache.filter(s => !q || (s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q));
+  if (f.length === 0) {
+    box.textContent = 'Keine Station fuer "' + q + '" im aktuellen Umkreis gefunden (' + lastStationsCache.length + ' Stationen geladen).';
+    return;
+  }
+
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+
+  f.slice(0, 100).forEach(s => {
+    const b7 = (typeof s.price === 'number') ? s.price : null;
+    const ps = b7 ? b7.toFixed(3) + ' Eur' : 'geschlossen';
+    const fullTitle = (s.brand + ' ' + s.name).toLowerCase();
+    const sn = (s.brand || s.name).replace(/'/g, '');
+
+    // Strikte Marken-Zuordnung:
+    // Aral = NUR Ultimate (kein HVO!)
+    // AVIA / SWE / Suedwestenergie / Roth / Sprint / bft = HVO 100 (kein Ultimate!)
+    // Shell = V-Power / B7 (kein Ultimate, kein HVO-Standard)
+    const isAral = /aral/i.test(fullTitle);
+    const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+    const isShell = /shell/i.test(fullTitle);
+
+    const estHvo = (b7 && isHvo) ? (b7 + offHvo).toFixed(3) : '';
+    const estUlt = (b7 && isAral) ? (b7 + offUlt).toFixed(3) : '';
+
+    const tag = isAral ? ' [ARAL ULTIMATE]' : (isHvo ? ' [HVO 100]' : (isShell ? ' [SHELL V-POWER]' : ''));
+
+    const row = mk('div', 'background:rgba(2,10,22,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:9px;padding:10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+    const left = mk('div', 'flex:1;');
+    left.appendChild(mk('b', '', s.name + tag));
+    left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;', s.place + ' (' + (s.street || '') + ') - ' + s.dist + ' km'));
+
+    let priceLine = 'Diesel (B7): ' + ps;
+    if (estHvo) priceLine += ' | HVO 100 ~' + estHvo + ' Eur';
+    if (estUlt) priceLine += ' | Ultimate ~' + estUlt + ' Eur';
+    left.appendChild(mk('div', 'font-size:0.74rem;color:#cbd5e1;margin-bottom:4px;', priceLine));
+
+    // Passender Uebernahme-Button nur fuer die jeweilige Sorte!
+    if (estHvo) {
+      const bH = mk('button', 'background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;padding:5px 8px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;margin-top:4px;margin-right:4px;', 'HVO 100 (~' + estHvo + ')');
+      bH.type = 'button';
+      bH.onclick = () => takePrice(sn, parseFloat(estHvo), 1);
+      left.appendChild(bH);
+    }
+    if (estUlt) {
+      const bU = mk('button', 'background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;padding:5px 8px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;margin-top:4px;margin-right:4px;', 'Ultimate (~' + estUlt + ')');
+      bU.type = 'button';
+      bU.onclick = () => takePrice(sn, parseFloat(estUlt), 2);
+      left.appendChild(bU);
+    }
+
+    if (isAral || isHvo) {
+      const fuelName = isAral ? 'Aral Ultimate Diesel' : 'HVO 100';
+      const wq = encodeURIComponent((s.brand || s.name) + ' ' + s.place + ' ' + fuelName + ' Preis');
+      const webL = mk('a', 'display:inline-block;margin-top:4px;font-size:0.7rem;color:#94a3b8;text-decoration:none;border:1px solid rgba(148,163,184,0.35);padding:4px 7px;border-radius:6px;', fuelName + ' Meldepreis');
+      webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+      left.appendChild(webL);
+    }
+
+    const rLink = mk('a', 'color:#38bdf8;border:1px solid #38bdf8;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+    rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+
+    row.append(left, rLink);
+    box.appendChild(row);
+  });
+};
+
+setLoc('home');
+</script>
+<script>
+if (!st.fuelPref) st.fuelPref = 'mix_hvo_ult';
+if (!Array.isArray(st.favStations)) st.favStations = [];
+if (!st.reportedPrices) st.reportedPrices = {};
+window.radarShowAll = false;
+window.radarOnlyFav = false;
+(function initV16UI() {
+  const vSetPanel = document.querySelector('#v-set .panel');
+  if (vSetPanel && !document.getElementById('s-fuel-pref')) {
+    const lbl = mk('label', 'display:block;font-size:0.71rem;color:#00f0ff;font-weight:700;margin-bottom:3px;', 'Bevorzugter Kraftstoff / Mischung (Radar-Fokus)');
+    const sel = mk('select', 'width:100%;padding:9px;border-radius:8px;background:#020813;border:1px solid #00f0ff;color:#fff;margin-bottom:8px;font-size:0.86rem;');
+    sel.id = 's-fuel-pref';
+    [['mix_hvo_ult','Mix: HVO 100 + Aral Ultimate (A6 BiTDI Empfehlung)'],['only_hvo','Nur HVO 100 Tankstellen'],['only_ult','Nur Aral Ultimate Diesel Tankstellen'],['b7','Standard Diesel (B7) - Alle Stationen'],['e5','Super Benzin (E5) - Alle Stationen'],['e10','Super Benzin (E10) - Alle Stationen']].forEach(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
+    });
+    sel.value = st.fuelPref || 'mix_hvo_ult';
+    sel.onchange = () => { st.fuelPref = sel.value; save(); refreshRadarNow(); };
+    const keyInp = document.getElementById('s-key');
+    if (keyInp) { vSetPanel.insertBefore(lbl, keyInp); vSetPanel.insertBefore(sel, keyInp); }
+  }
+  const tools = document.getElementById('radar-tools');
+  if (tools && !document.getElementById('radar-fav-bar')) {
+    const fBar = mk('div', 'display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;');
+    fBar.id = 'radar-fav-bar';
+    const bPref = mk('button', 'flex:1;padding:6px 8px;border-radius:7px;background:rgba(0,240,255,0.14);border:1px solid #00f0ff;color:#00f0ff;font-size:0.72rem;font-weight:700;cursor:pointer;');
+    bPref.id = 'btn-mode-pref'; bPref.type = 'button';
+    bPref.onclick = () => { window.radarShowAll = false; updateRadarPills(); renderStations(); };
+    const bAll = mk('button', 'padding:6px 8px;border-radius:7px;background:rgba(2,10,22,0.8);border:1px solid #133c68;color:#94a3b8;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Alle Marken');
+    bAll.id = 'btn-mode-all'; bAll.type = 'button';
+    bAll.onclick = () => { window.radarShowAll = true; updateRadarPills(); renderStations(); };
+    const bFav = mk('button', 'padding:6px 8px;border-radius:7px;background:rgba(255,183,3,0.12);border:1px solid #ffb703;color:#ffb703;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Favoriten');
+    bFav.id = 'btn-mode-fav'; bFav.type = 'button';
+    bFav.onclick = () => { window.radarOnlyFav = !window.radarOnlyFav; updateRadarPills(); renderStations(); };
+    fBar.append(bPref, bAll, bFav);
+    tools.insertBefore(fBar, tools.firstChild);
+    updateRadarPills();
+  }
+})();
+function updateRadarPills() {
+  const prefNames = { mix_hvo_ult: 'Fokus: HVO + Ultimate', only_hvo: 'Fokus: Nur HVO 100', only_ult: 'Fokus: Nur Ultimate', b7: 'Fokus: Diesel B7', e5: 'Fokus: Super E5', e10: 'Fokus: Super E10' };
+  const bP = document.getElementById('btn-mode-pref'), bA = document.getElementById('btn-mode-all'), bF = document.getElementById('btn-mode-fav');
+  if (bP) { bP.textContent = prefNames[st.fuelPref] || 'Fokus: HVO + Ultimate'; bP.style.opacity = window.radarShowAll ? '0.55' : '1'; }
+  if (bA) { bA.style.borderColor = window.radarShowAll ? '#00f57a' : '#133c68'; bA.style.color = window.radarShowAll ? '#00f57a' : '#94a3b8'; }
+  if (bF) { bF.textContent = (window.radarOnlyFav ? 'Nur Favoriten (' : 'Favoriten (') + (st.favStations ? st.favStations.length : 0) + ')'; bF.style.background = window.radarOnlyFav ? 'rgba(255,183,3,0.3)' : 'rgba(255,183,3,0.12)'; }
+}
+function toggleFavStation(id) {
+  if (!Array.isArray(st.favStations)) st.favStations = [];
+  const idx = st.favStations.indexOf(id);
+  if (idx >= 0) st.favStations.splice(idx, 1); else st.favStations.push(id);
+  save(); updateRadarPills(); renderStations();
+}
+function saveManualReportedPrice(id, fuelLabel, currentVal) {
+  const val = prompt('Echten ' + fuelLabel + ' Meldepreis eingeben (z.B. 1.789) - leer lassen zum Zuruecksetzen:', currentVal || '');
+  if (val === null) return;
+  const num = parseFloat(val.replace(',', '.'));
+  if (!st.reportedPrices) st.reportedPrices = {};
+  if (!isNaN(num) && num > 0) st.reportedPrices[id] = { price: num.toFixed(3), ts: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) };
+  else delete st.reportedPrices[id];
+  save(); renderStations();
+}
+const origSaveSetV16 = window.saveSet;
+window.saveSet = function() {
+  const pSel = document.getElementById('s-fuel-pref');
+  if (pSel) st.fuelPref = pSel.value;
+  origSaveSetV16(); updateRadarPills();
+};
+window.loadLive = async function(lat, lng, fixedRad) {
+  const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+  const box = document.getElementById('st-list');
+  const pref = st.fuelPref || 'mix_hvo_ult';
+  const apiType = (pref === 'e5' || pref === 'e10') ? pref : 'diesel';
+  box.textContent = 'Lade Live-Daten (' + rad + ' km Raster)...';
+  try {
+    const base = 'https://creativecommons.' + 'tankerkoenig.de' + '/json/list.php';
+    const ts = Date.now();
+    const pts = rad >= 50 ? [{ la: lat, ln: lng, r: 25 }, { la: lat + 0.18, ln: lng, r: 25 }, { la: lat - 0.15, ln: lng, r: 25 }, { la: lat, ln: lng + 0.25, r: 25 }, { la: lat, ln: lng - 0.25, r: 25 }] : [{ la: lat, ln: lng, r: Math.min(25, rad) }];
+    const res = await Promise.all(pts.map(p => fetch(base + '?lat=' + p.la.toFixed(4) + '&lng=' + p.ln.toFixed(4) + '&rad=' + p.r + '&sort=dist&type=' + apiType + '&apikey=' + st.key + '&_t=' + ts, { cache: 'no-store' }).then(r => r.json())));
+    const m = new Map();
+    res.forEach(d => { if (d && d.ok && Array.isArray(d.stations)) d.stations.forEach(s => { if (!m.has(s.id)) m.set(s.id, s); }); });
+    lastStationsCache = Array.from(m.values());
+    const n = new Date(), tsEl = document.getElementById('radar-ts');
+    if (tsEl) tsEl.textContent = 'Stand: ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ' Uhr (' + lastStationsCache.length + ' Stat.)';
+    updateRadarPills(); renderStations();
+  } catch (e) { box.textContent = 'Fehler beim Live-Abruf - bitte Internetverbindung pruefen.'; }
+};
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+  const pref = st.fuelPref || 'mix_hvo_ult';
+  let f = lastStationsCache.filter(s => {
+    const fullTitle = (s.brand + ' ' + s.name).toLowerCase();
+    const isAral = /aral/i.test(fullTitle);
+    const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+    const isFav = st.favStations && st.favStations.includes(s.id);
+    if (window.radarOnlyFav && !isFav) return false;
+    if (!window.radarShowAll && !q) {
+      if (pref === 'mix_hvo_ult' && !isAral && !isHvo && !isFav) return false;
+      if (pref === 'only_hvo' && !isHvo && !isFav) return false;
+      if (pref === 'only_ult' && !isAral && !isFav) return false;
+    }
+    if (q && !(s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  f.sort((a, b) => {
+    const fa = (st.favStations && st.favStations.includes(a.id)) ? 0 : 1;
+    const fb = (st.favStations && st.favStations.includes(b.id)) ? 0 : 1;
+    return fa !== fb ? fa - fb : (a.price || 99) - (b.price || 99);
+  });
+  if (f.length === 0) { box.textContent = 'Keine passende Station gefunden. Tipp: Auf "Alle Marken" tippen oder 50 km Umkreis waehlen.'; return; }
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+  const baseFuelName = (pref === 'e5') ? 'Super E5' : (pref === 'e10' ? 'Super E10' : 'Diesel (B7)');
+  f.slice(0, 80).forEach(s => {
+    const b7 = (typeof s.price === 'number') ? s.price : null;
+    const ps = b7 ? b7.toFixed(3) + ' Eur' : 'geschlossen';
+    const fullTitle = (s.brand + ' ' + s.name).toLowerCase();
+    const sn = (s.brand || s.name).replace(/'/g, '');
+    const isFav = st.favStations && st.favStations.includes(s.id);
+    const isAral = /aral/i.test(fullTitle);
+    const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+    const isShell = /shell/i.test(fullTitle);
+    const rep = st.reportedPrices ? st.reportedPrices[s.id] : null;
+    const estHvo = isHvo ? (rep ? rep.price : (b7 ? (b7 + offHvo).toFixed(3) : '')) : '';
+    const estUlt = isAral ? (rep ? rep.price : (b7 ? (b7 + offUlt).toFixed(3) : '')) : '';
+    const row = mk('div', 'background:rgba(2,10,22,0.88);border:1px solid ' + (isFav ? '#ffb703' : (isHvo ? 'rgba(0,240,255,0.45)' : 'rgba(255,255,255,0.08)')) + ';border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+    const left = mk('div', 'flex:1;');
+    const headLine = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+    const starBtn = mk('button', 'background:none;border:none;font-size:1.05rem;cursor:pointer;padding:0;color:' + (isFav ? '#ffb703' : '#64748b') + ';', isFav ? '\u2605' : '\u2606');
+    starBtn.type = 'button'; starBtn.onclick = () => toggleFavStation(s.id);
+    headLine.append(starBtn, mk('b', 'color:#fff;', s.name));
+if (isHvo) headLine.appendChild(mk('span', 'color:#00f0ff;background:rgba(0,240,255,0.16);border:1px solid #00f0ff;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;text-shadow:0 0 8px rgba(0,240,255,0.6);', 'HVO 100'));
+else if (isAral) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE'));
+else if (isShell) headLine.appendChild(mk('span', 'color:#ffb703;font-size:0.68rem;font-weight:700;', '[V-Power]'));
+left.appendChild(headLine);
+left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;margin-top:2px;', s.place + ' (' + (s.street || '') + ') - ' + s.dist + ' km'));
+const pRow = mk('div', 'font-size:0.75rem;color:#e2e8f0;margin-top:4px;margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+pRow.appendChild(mk('b', '', baseFuelName + ': ' + ps));
+if (isHvo || isAral) {
+const fuelName = isAral ? 'Ultimate' : 'HVO 100';
+const valStr = isAral ? estUlt : estHvo;
+const accent = isAral ? '#00f57a' : '#00f0ff';
+const srcTag = rep ? ' (Meldepreis ' + rep.ts + ')' : ' (schaetz.)';
+if (valStr) pRow.appendChild(mk('span', 'color:' + accent + ';font-weight:800;', '| ' + fuelName + ': ' + valStr + ' Eur' + srcTag));
+const wq = encodeURIComponent((s.brand || s.name) + ' ' + s.place + ' ' + (isAral ? 'Aral Ultimate Diesel' : 'HVO 100') + ' Preis');
+const webL = mk('a', 'font-size:0.68rem;color:' + accent + ';text-decoration:underline;font-weight:700;', 'Meldepreis');
+webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+const editP = mk('button', 'background:rgba(255,255,255,0.08);border:1px solid ' + accent + ';color:' + accent + ';border-radius:4px;padding:1px 5px;font-size:0.66rem;cursor:pointer;', 'Preis setzen');
+editP.type = 'button'; editP.onclick = () => saveManualReportedPrice(s.id, fuelName, rep ? rep.price : valStr);
+pRow.append(webL, editP);
+}
+left.appendChild(pRow);
+if (estHvo) {
+const bH = mk('button', 'background:rgba(0,240,255,0.18);border:1px solid #00f0ff;color:#00f0ff;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;box-shadow:0 0 8px rgba(0,240,255,0.22);', 'HVO 100 (' + estHvo + ')');
+bH.type = 'button'; bH.onclick = () => takePrice(sn, parseFloat(estHvo), 1); left.appendChild(bH);
+}
+if (estUlt) {
+const bU = mk('button', 'background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;', 'Ultimate (' + estUlt + ')');
+bU.type = 'button'; bU.onclick = () => takePrice(sn, parseFloat(estUlt), 2); left.appendChild(bU);
+}
+if (!isHvo && !isAral && b7) {
+const bS = mk('button', 'background:rgba(255,255,255,0.1);border:1px solid #94a3b8;color:#fff;padding:5px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Preis uebernehmen (' + b7.toFixed(3) + ')');
+bS.type = 'button'; bS.onclick = () => takePrice(sn, b7, 1); left.appendChild(bS);
+}
+const rLink = mk('a', 'color:#00f0ff;border:1px solid #00f0ff;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+row.append(left, rLink); box.appendChild(row);
+});
+};
+setLoc('home');
+</script>
+<script>
+/* === UPGRADE V17: PROFIL-REIHENFOLGE + 102 OKTAN + EINZEL-FAVORITEN === */
+if (!Array.isArray(st.favStations)) st.favStations = [];
+if (!st.favNames) st.favNames = {};
+window.radarViewMode = 'all'; // 'all' = Alle (nach Kraftstoff-Fokus), 'fav' = Nur Favoriten
+window.selectedFavId = 'ALL_FAVS';
+
+(function initV17ProfileAndFavorites() {
+  const vSetPanel = document.querySelector('#v-set .panel');
+  if (!vSetPanel) return;
+
+  const vinInp = document.getElementById('s-vin');
+  const keyInp = document.getElementById('s-key');
+  const tankInp = document.getElementById('s-tank');
+  const saveBtn = vSetPanel.querySelector('.btn-start-neon');
+
+  const getLabelBefore = (el) => {
+    if (!el) return null;
+    let p = el.previousElementSibling;
+    while (p && p.tagName !== 'LABEL' && !p.classList.contains('lbl')) p = p.previousElementSibling;
+    return p;
+  };
+
+  const vinLbl = getLabelBefore(vinInp);
+  const keyLbl = getLabelBefore(keyInp);
+  const tankLbl = getLabelBefore(tankInp);
+
+  // Altes V16-Dropdown & Label entfernen, um sauber neu zu sortieren
+  const oldPref = document.getElementById('s-fuel-pref');
+  if (oldPref) {
+    const oldLbl = getLabelBefore(oldPref);
+    if (oldLbl) oldLbl.remove();
+    oldPref.remove();
+  }
+
+  // Exakte neue Reihenfolge vor dem Speichern-Button aufbauen:
+  // 1. FIN -> 2. API-Key -> 3. Tankvolumen -> 4. Kraftstoff (inkl. 102 Oktan) -> 5. Favoriten-Auswahl
+  if (saveBtn) {
+    if (vinLbl && vinInp) { vSetPanel.insertBefore(vinLbl, saveBtn); vSetPanel.insertBefore(vinInp, saveBtn); }
+    if (keyLbl && keyInp) { vSetPanel.insertBefore(keyLbl, saveBtn); vSetPanel.insertBefore(keyInp, saveBtn); }
+    if (tankLbl && tankInp) { vSetPanel.insertBefore(tankLbl, saveBtn); vSetPanel.insertBefore(tankInp, saveBtn); }
+
+    const fLbl = mk('label', 'display:block;font-size:0.71rem;color:#00f0ff;font-weight:700;margin-bottom:3px;', '4. Bevorzugter Kraftstoff / Mischung (inkl. Power 102 Oktan)');
+    const fSel = mk('select', 'width:100%;padding:9px;border-radius:8px;background:#020813;border:1px solid #00f0ff;color:#fff;margin-bottom:8px;font-size:0.86rem;');
+    fSel.id = 's-fuel-pref';
+    [
+      ['mix_hvo_ult', 'Diesel-Mix: HVO 100 + Aral Ultimate (A6 BiTDI)'],
+      ['only_hvo', 'Nur HVO 100 (Synthetik-Diesel)'],
+      ['only_ult', 'Nur Aral Ultimate Diesel'],
+      ['b7', 'Standard Diesel (B7) - Alle Stationen'],
+      ['ron102', 'Power-Benzin: 102 Oktan (Aral Ultimate 102)'],
+      ['vpower100', 'Power-Benzin: 100 Oktan (Shell V-Power Racing)'],
+      ['mix_102_98', 'Benzin-Mix: 102 Oktan + Super Plus 98'],
+      ['e5', 'Super Benzin (E5 / Super Plus 98)'],
+      ['e10', 'Super Benzin (E10)']
+    ].forEach(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; fSel.appendChild(o);
+    });
+    fSel.value = st.fuelPref || 'mix_hvo_ult';
+    fSel.onchange = () => { st.fuelPref = fSel.value; save(); refreshRadarNow(); };
+
+    const favLbl = mk('label', 'display:block;font-size:0.71rem;color:#ffb703;font-weight:700;margin-bottom:3px;', '5. Gespeicherte Favoriten-Tankstellen (Einzelauswahl)');
+    const favSel = mk('select', 'width:100%;padding:9px;border-radius:8px;background:#020813;border:1px solid #ffb703;color:#fff;margin-bottom:10px;font-size:0.86rem;');
+    favSel.id = 's-fav-select';
+    favSel.onchange = () => {
+      window.selectedFavId = favSel.value;
+      if (favSel.value !== 'ALL_FAVS') window.radarViewMode = 'fav';
+      syncFavoriteDropdowns();
+      renderStations();
+    };
+
+    vSetPanel.insertBefore(fLbl, saveBtn);
+    vSetPanel.insertBefore(fSel, saveBtn);
+    vSetPanel.insertBefore(favLbl, saveBtn);
+    vSetPanel.insertBefore(favSel, saveBtn);
+  }
+
+  // Radar-Leiste auf klare Umschaltung: [Alle Stationen] vs. [Nur Favoriten] + Einzel-Favorit
+  const oldBar = document.getElementById('radar-fav-bar');
+  if (oldBar) {
+    oldBar.innerHTML = '';
+    oldBar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;';
+
+    const bAll = mk('button', 'padding:7px 8px;border-radius:7px;font-size:0.74rem;font-weight:800;cursor:pointer;', 'Alle Stationen');
+    bAll.id = 'btn-view-all'; bAll.type = 'button';
+    bAll.onclick = () => { window.radarViewMode = 'all'; window.selectedFavId = 'ALL_FAVS'; syncFavoriteDropdowns(); renderStations(); };
+
+    const bFav = mk('button', 'padding:7px 8px;border-radius:7px;font-size:0.74rem;font-weight:800;cursor:pointer;', 'Nur Favoriten');
+    bFav.id = 'btn-view-fav'; bFav.type = 'button';
+    bFav.onclick = () => { window.radarViewMode = 'fav'; syncFavoriteDropdowns(); renderStations(); };
+
+    const rFavSel = mk('select', 'grid-column:span 2;width:100%;padding:7px 8px;border-radius:7px;background:#020813;border:1px solid #ffb703;color:#ffb703;font-size:0.76rem;font-weight:700;display:none;');
+    rFavSel.id = 'radar-fav-single';
+    rFavSel.onchange = () => { window.selectedFavId = rFavSel.value; syncFavoriteDropdowns(); renderStations(); };
+
+    oldBar.append(bAll, bFav, rFavSel);
+  }
+  syncFavoriteDropdowns();
+})();
+
+function syncFavoriteDropdowns() {
+  const favs = st.favStations || [];
+  const names = st.favNames || {};
+  const bAll = document.getElementById('btn-view-all');
+  const bFav = document.getElementById('btn-view-fav');
+  const rSel = document.getElementById('radar-fav-single');
+  const pSel = document.getElementById('s-fav-select');
+
+  if (bAll) {
+    const on = window.radarViewMode === 'all';
+    bAll.style.background = on ? 'rgba(0,240,255,0.18)' : 'rgba(2,10,22,0.85)';
+    bAll.style.border = on ? '1px solid #00f0ff' : '1px solid #133c68';
+    bAll.style.color = on ? '#00f0ff' : '#94a3b8';
+  }
+  if (bFav) {
+    const on = window.radarViewMode === 'fav';
+    bFav.textContent = 'Nur Favoriten (' + favs.length + ')';
+    bFav.style.background = on ? 'rgba(255,183,3,0.24)' : 'rgba(2,10,22,0.85)';
+    bFav.style.border = on ? '1px solid #ffb703' : '1px solid #133c68';
+    bFav.style.color = on ? '#ffb703' : '#94a3b8';
+  }
+
+  [rSel, pSel].forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = '';
+    const o0 = document.createElement('option');
+    o0.value = 'ALL_FAVS';
+    o0.textContent = favs.length > 0 ? 'Alle gespeicherten Favoriten (' + favs.length + ')' : 'Noch keine Favoriten mit Stern markiert';
+    sel.appendChild(o0);
+
+    favs.forEach(id => {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = '\u2605 ' + (names[id] || id);
+      sel.appendChild(o);
+    });
+    sel.value = favs.includes(window.selectedFavId) ? window.selectedFavId : 'ALL_FAVS';
+  });
+
+  if (rSel) {
+    rSel.style.display = (window.radarViewMode === 'fav' && favs.length > 0) ? 'block' : 'none';
+  }
+}
+
+window.toggleFavStation = function(id, labelText) {
+  if (!Array.isArray(st.favStations)) st.favStations = [];
+  if (!st.favNames) st.favNames = {};
+  const idx = st.favStations.indexOf(id);
+  if (idx >= 0) {
+    st.favStations.splice(idx, 1);
+    delete st.favNames[id];
+    if (window.selectedFavId === id) window.selectedFavId = 'ALL_FAVS';
+  } else {
+    st.favStations.push(id);
+    if (labelText) st.favNames[id] = labelText;
+  }
+  save();
+  syncFavoriteDropdowns();
+  renderStations();
+};
+
+window.loadLive = async function(lat, lng, fixedRad) {
+  const rad = fixedRad || parseInt(document.getElementById('rad-sel').value, 10);
+  const box = document.getElementById('st-list');
+  const pref = st.fuelPref || 'mix_hvo_ult';
+  const isBenzin = ['ron102', 'vpower100', 'mix_102_98', 'e5'].includes(pref);
+  const apiType = (pref === 'e10') ? 'e10' : (isBenzin ? 'e5' : 'diesel');
+
+  box.textContent = 'Lade Live-Daten (' + rad + ' km Raster)...';
+  try {
+    const base = 'https://creativecommons.' + 'tankerkoenig.de' + '/json/list.php';
+    const ts = Date.now();
+    const pts = rad >= 50 ? [
+      { la: lat, ln: lng, r: 25 },
+      { la: lat + 0.18, ln: lng, r: 25 },
+      { la: lat - 0.15, ln: lng, r: 25 },
+      { la: lat, ln: lng + 0.25, r: 25 },
+      { la: lat, ln: lng - 0.25, r: 25 }
+    ] : [{ la: lat, ln: lng, r: Math.min(25, rad) }];
+
+    const res = await Promise.all(
+      pts.map(p => fetch(base + '?lat=' + p.la.toFixed(4) + '&lng=' + p.ln.toFixed(4) + '&rad=' + p.r + '&sort=dist&type=' + apiType + '&apikey=' + st.key + '&_t=' + ts, { cache: 'no-store' }).then(r => r.json()))
+    );
+
+    const m = new Map();
+    res.forEach(d => {
+      if (d && d.ok && Array.isArray(d.stations)) {
+        d.stations.forEach(s => { if (!m.has(s.id)) m.set(s.id, s); });
+      }
+    });
+
+    lastStationsCache = Array.from(m.values());
+    const n = new Date(), tsEl = document.getElementById('radar-ts');
+    if (tsEl) tsEl.textContent = 'Stand: ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ' Uhr (' + lastStationsCache.length + ' Stat.)';
+    syncFavoriteDropdowns();
+    renderStations();
+  } catch (e) {
+    box.textContent = 'Fehler beim Live-Abruf - bitte Internetverbindung pruefen.';
+  }
+};
+
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+  const pref = st.fuelPref || 'mix_hvo_ult';
+
+  let f = lastStationsCache.filter(s => {
+    const fullTitle = (s.brand + ' ' + s.name).toLowerCase();
+    const isAral = /aral/i.test(fullTitle);
+    const isShell = /shell/i.test(fullTitle);
+    const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+    const isFav = st.favStations && st.favStations.includes(s.id);
+
+    // Strikter Favoriten-Modus: NUR Favoriten (oder der eine gewaehlte Favorit)
+    if (window.radarViewMode === 'fav') {
+if (!isFav) return false;
+if (window.selectedFavId !== 'ALL_FAVS' && s.id !== window.selectedFavId) return false;
+return true;
+}
+// Modus "Alle Stationen" (gefiltert nach Kraftstoff-Praeferenz oder Suchtext)
+if (!q) {
+if (pref === 'mix_hvo_ult' && !isAral && !isHvo && !isFav) return false;
+if (pref === 'only_hvo' && !isHvo && !isFav) return false;
+if ((pref === 'only_ult' || pref === 'ron102') && !isAral && !isFav) return false;
+if (pref === 'vpower100' && !isShell && !isFav) return false;
+}
+if (q && !(s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q)) return false;
+return true;
+});
+f.sort((a, b) => {
+const fa = (st.favStations && st.favStations.includes(a.id)) ? 0 : 1;
+const fb = (st.favStations && st.favStations.includes(b.id)) ? 0 : 1;
+return fa !== fb ? fa - fb : (a.price || 99) - (b.price || 99);
+});
+if (f.length === 0) {
+box.textContent = window.radarViewMode === 'fav'
+? 'Keine Favoriten im aktuellen Umkreis gefunden (tippe im Modus "Alle Stationen" auf den Stern).'
+: 'Keine passende Station gefunden. Tipp: Suchfeld nutzen oder 50 km Umkreis waehlen.';
+return;
+}
+const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+const isBenzin = ['ron102', 'vpower100', 'mix_102_98', 'e5'].includes(pref);
+const baseFuelName = (pref === 'e10') ? 'Super E10' : (isBenzin ? 'Super E5' : 'Diesel (B7)');
+f.slice(0, 80).forEach(s => {
+const bPrice = (typeof s.price === 'number') ? s.price : null;
+const ps = bPrice ? bPrice.toFixed(3) + ' Eur' : 'geschlossen';
+const fullTitle = (s.brand + ' ' + s.name).toLowerCase();
+const sn = (s.brand || s.name).replace(/'/g, '');
+const favDisplayName = (s.brand || s.name) + ' (' + s.place + (s.street ? ', ' + s.street : '') + ')';
+const isFav = st.favStations && st.favStations.includes(s.id);
+if (isFav && st.favNames) st.favNames[s.id] = favDisplayName;
+const isAral = /aral/i.test(fullTitle);
+const isShell = /shell/i.test(fullTitle);
+const isHvo = !isAral && !isBenzin && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+const rep = st.reportedPrices ? st.reportedPrices[s.id] : null;
+const estHvo = isHvo ? (rep ? rep.price : (bPrice ? (bPrice + offHvo).toFixed(3) : '')) : '';
+const estUlt = (isAral && !isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+const est102 = (isAral && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+const estVP100 = (isShell && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+const row = mk('div', 'background:rgba(2,10,22,0.88);border:1px solid ' + (isFav ? '#ffb703' : (isHvo ? 'rgba(0,240,255,0.45)' : 'rgba(255,255,255,0.08)')) + ';border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+const left = mk('div', 'flex:1;');
+const headLine = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+const starBtn = mk('button', 'background:none;border:none;font-size:1.1rem;cursor:pointer;padding:0;color:' + (isFav ? '#ffb703' : '#64748b') + ';', isFav ? '\u2605' : '\u2606');
+starBtn.type = 'button';
+starBtn.onclick = () => toggleFavStation(s.id, favDisplayName);
+headLine.append(starBtn, mk('b', 'color:#fff;', s.name));
+if (isHvo) headLine.appendChild(mk('span', 'color:#00f0ff;background:rgba(0,240,255,0.16);border:1px solid #00f0ff;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;text-shadow:0 0 8px rgba(0,240,255,0.6);', 'HVO 100'));
+else if (isAral && !isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE DIESEL'));
+else if (isAral && isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE 102'));
+else if (isShell) headLine.appendChild(mk('span', 'color:#ffb703;font-size:0.68rem;font-weight:700;', isBenzin ? '[V-Power 100]' : '[V-Power Diesel]'));
+left.appendChild(headLine);
+left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;margin-top:2px;', s.place + ' (' + (s.street || '') + ') - ' + s.dist + ' km'));
+const pRow = mk('div', 'font-size:0.75rem;color:#e2e8f0;margin-top:4px;margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+pRow.appendChild(mk('b', '', baseFuelName + ': ' + ps));
+const premVal = estHvo || estUlt || est102 || estVP100;
+const premName = estHvo ? 'HVO 100' : (estUlt ? 'Ultimate Diesel' : (est102 ? 'Ultimate 102' : (estVP100 ? 'V-Power 100' : '')));
+if (premName) {
+const accent = estHvo ? '#00f0ff' : '#00f57a';
+const srcTag = rep ? ' (Meldepreis ' + rep.ts + ')' : ' (schaetz.)';
+if (premVal) pRow.appendChild(mk('span', 'color:' + accent + ';font-weight:800;', '| ' + premName + ': ' + premVal + ' Eur' + srcTag));
+const wq = encodeURIComponent((s.brand || s.name) + ' ' + s.place + ' ' + premName + ' Preis');
+const webL = mk('a', 'font-size:0.68rem;color:' + accent + ';text-decoration:underline;font-weight:700;', 'Meldepreis');
+webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+const editP = mk('button', 'background:rgba(255,255,255,0.08);border:1px solid ' + accent + ';color:' + accent + ';border-radius:4px;padding:1px 5px;font-size:0.66rem;cursor:pointer;', 'Preis setzen');
+editP.type = 'button'; editP.onclick = () => saveManualReportedPrice(s.id, premName, rep ? rep.price : premVal);
+pRow.append(webL, editP);
+}
+left.appendChild(pRow);
+if (estHvo) {
+const bH = mk('button', 'background:rgba(0,240,255,0.18);border:1px solid #00f0ff;color:#00f0ff;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;box-shadow:0 0 8px rgba(0,240,255,0.22);', 'HVO 100 (' + estHvo + ')');
+bH.type = 'button'; bH.onclick = () => takePrice(sn, parseFloat(estHvo), 1); left.appendChild(bH);
+} else if (estUlt || est102 || estVP100) {
+const pUse = estUlt || est102 || estVP100;
+const bU = mk('button', 'background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;', premName + ' (' + pUse + ')');
+bU.type = 'button'; bU.onclick = () => takePrice(sn, parseFloat(pUse), estUlt ? 2 : 1); left.appendChild(bU);
+} else if (bPrice) {
+const bS = mk('button', 'background:rgba(255,255,255,0.1);border:1px solid #94a3b8;color:#fff;padding:5px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Preis uebernehmen (' + bPrice.toFixed(3) + ')');
+bS.type = 'button'; bS.onclick = () => takePrice(sn, bPrice, 1); left.appendChild(bS);
+}
+const rLink = mk('a', 'color:#00f0ff;border:1px solid #00f0ff;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+row.append(left, rLink); box.appendChild(row);
+});
+};
+setLoc('home');
+</script>
+<script>
+/* === UPGRADE V19: FAVORITEN NUR IM TANK-CHECK + DIREKTE EINZELWAHL (NR. 1..X) === */
+(function moveFavoritesToTankCheck() {
+  // 1. Favoriten-Dropdown & Label aus "PROFIL AKTIV" entfernen
+  const pSel = document.getElementById('s-fav-select');
+  if (pSel) {
+    const prev = pSel.previousElementSibling;
+    if (prev && (prev.tagName === 'LABEL' || prev.classList.contains('lbl'))) prev.remove();
+    pSel.remove();
+  }
+
+  // 2. Direkte Favoriten-Einzelauswahl im TANK-CHECK (#radar-fav-bar) aufbauen
+  const bar = document.getElementById('radar-fav-bar');
+  if (!bar) return;
+
+  let chipBox = document.getElementById('fav-direct-chips');
+  if (!chipBox) {
+    chipBox = mk('div', 'grid-column:span 2;display:none;flex-wrap:wrap;gap:5px;margin-top:2px;');
+    chipBox.id = 'fav-direct-chips';
+    bar.appendChild(chipBox);
+  }
+})();
+
+window.selectSingleFavorite = function(favId) {
+  window.radarViewMode = 'fav';
+  window.selectedFavId = favId;
+  syncFavoriteDropdowns();
+  renderStations();
+};
+
+const origSyncV19 = window.syncFavoriteDropdowns;
+window.syncFavoriteDropdowns = function() {
+  if (typeof origSyncV19 === 'function') origSyncV19();
+
+  const favs = st.favStations || [];
+  const names = st.favNames || {};
+  const rSel = document.getElementById('radar-fav-single');
+  const chipBox = document.getElementById('fav-direct-chips');
+
+  if (rSel) {
+    rSel.innerHTML = '';
+    const oAll = document.createElement('option');
+    oAll.value = 'ALL_FAVS';
+    oAll.textContent = favs.length > 0
+      ? 'Alle gespeicherten Favoriten anzeigen (' + favs.length + ')'
+      : 'Noch keine Favoriten mit Stern markiert';
+    rSel.appendChild(oAll);
+
+    favs.forEach((id, idx) => {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = (idx + 1) + '. \u2605 ' + (names[id] || id);
+      rSel.appendChild(o);
+    });
+
+    rSel.value = favs.includes(window.selectedFavId) ? window.selectedFavId : 'ALL_FAVS';
+    rSel.style.display = (window.radarViewMode === 'fav' && favs.length > 0) ? 'block' : 'none';
+  }
+
+  // Direkte Schnellwahl-Buttons (1., 2., 3., 4., 5. ...) fuer jeden einzelnen Favoriten
+  if (chipBox) {
+    chipBox.innerHTML = '';
+    if (window.radarViewMode === 'fav' && favs.length > 0) {
+      chipBox.style.display = 'flex';
+      favs.forEach((id, idx) => {
+        const isSel = window.selectedFavId === id;
+        const shortName = (names[id] || ('Favorit ' + (idx + 1))).split('(')[0].trim();
+        const chip = mk('button',
+          'padding:5px 8px;border-radius:6px;font-size:0.71rem;font-weight:700;cursor:pointer;' +
+          (isSel
+            ? 'background:rgba(255,183,3,0.32);border:1px solid #ffb703;color:#fff;'
+            : 'background:rgba(2,10,22,0.85);border:1px solid rgba(255,183,3,0.45);color:#ffb703;'),
+          (idx + 1) + '. ' + shortName
+        );
+        chip.type = 'button';
+        chip.onclick = () => selectSingleFavorite(id);
+        chipBox.appendChild(chip);
+      });
+    } else {
+      chipBox.style.display = 'none';
+    }
+  }
+};
+
+syncFavoriteDropdowns();
+</script>
+<script>
+/* === UPGRADE V20: UNUEBERSEHBARE FAVORITEN-STEUERUNG & DIREKTWAHL IM TANK-CHECK === */
+(function buildClearFavoriteBar() {
+  const stList = document.getElementById('st-list');
+  if (!stList) return;
+
+  // Alte Bar entfernen, falls vorhanden
+  const oldBar = document.getElementById('radar-fav-bar');
+  if (oldBar) oldBar.remove();
+  const oldV20 = document.getElementById('v20-fav-panel');
+  if (oldV20) oldV20.remove();
+
+  // Neue, unuebersehbare Favoriten-Box direkt ueber den Tankstellen im TANK-CHECK
+  const panel = mk('div', 'background:rgba(2,10,22,0.92);border:1px solid #ffb703;border-radius:10px;padding:8px;margin-bottom:8px;');
+  panel.id = 'v20-fav-panel';
+
+  const topRow = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;');
+  const btnAll = mk('button', 'padding:9px 6px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;', 'ALLE STATIONEN');
+  btnAll.id = 'v20-btn-all';
+  btnAll.type = 'button';
+  btnAll.onclick = () => {
+    window.radarViewMode = 'all';
+    window.selectedFavId = 'ALL_FAVS';
+    updateV20FavUI();
+    renderStations();
+  };
+
+  const btnFav = mk('button', 'padding:9px 6px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;', 'FAVORITEN (0)');
+  btnFav.id = 'v20-btn-fav';
+  btnFav.type = 'button';
+  btnFav.onclick = () => {
+    window.radarViewMode = 'fav';
+    window.selectedFavId = 'ALL_FAVS';
+    updateV20FavUI();
+    renderStations();
+  };
+  topRow.append(btnAll, btnFav);
+
+  const subLbl = mk('div', 'font-size:0.69rem;color:#ffb703;font-weight:700;margin-bottom:5px;', 'Einzelne Favoriten-Tankstelle direkt waehlen:');
+  subLbl.id = 'v20-sub-lbl';
+
+  const chipWrap = mk('div', 'display:flex;flex-wrap:wrap;gap:6px;');
+  chipWrap.id = 'v20-chip-wrap';
+
+  panel.append(topRow, subLbl, chipWrap);
+
+  const tools = document.getElementById('radar-tools');
+  if (tools) tools.insertBefore(panel, tools.firstChild);
+  else stList.parentNode.insertBefore(panel, stList);
+})();
+
+window.updateV20FavUI = function() {
+  const favs = st.favStations || [];
+  const names = st.favNames || {};
+  const bAll = document.getElementById('v20-btn-all');
+  const bFav = document.getElementById('v20-btn-fav');
+  const subLbl = document.getElementById('v20-sub-lbl');
+  const wrap = document.getElementById('v20-chip-wrap');
+
+  if (bAll) {
+    const isAll = window.radarViewMode !== 'fav';
+    bAll.style.background = isAll ? '#00f0ff' : '#020813';
+    bAll.style.border = '1px solid #00f0ff';
+    bAll.style.color = isAll ? '#020813' : '#00f0ff';
+  }
+  if (bFav) {
+    const isFav = window.radarViewMode === 'fav';
+    bFav.textContent = 'ALLE FAVORITEN (' + favs.length + ')';
+    bFav.style.background = isFav && window.selectedFavId === 'ALL_FAVS' ? '#ffb703' : '#020813';
+    bFav.style.border = '1px solid #ffb703';
+    bFav.style.color = (isFav && window.selectedFavId === 'ALL_FAVS') ? '#020813' : '#ffb703';
+  }
+
+  if (!wrap) return;
+  wrap.innerHTML = '';
+
+  if (favs.length === 0) {
+    if (subLbl) subLbl.textContent = 'Tipp: Tippe unten bei einer Tankstelle auf den Stern (\u2606), um sie hier als Direkt-Button zu speichern.';
+    return;
+  }
+
+  if (subLbl) subLbl.textContent = 'Einzelne Favoriten-Tankstelle direkt anklicken:';
+
+  favs.forEach((id, idx) => {
+    const active = (window.radarViewMode === 'fav' && window.selectedFavId === id);
+    const label = (names[id] || ('Station ' + (idx + 1))).split('(')[0].trim();
+    const btn = mk('button',
+      'padding:6px 10px;border-radius:7px;font-size:0.75rem;font-weight:800;cursor:pointer;' +
+      (active
+        ? 'background:#ffb703;border:1px solid #fff;color:#020813;'
+        : 'background:rgba(255,183,3,0.14);border:1px solid #ffb703;color:#ffb703;'),
+      (idx + 1) + '. \u2605 ' + label
+    );
+    btn.type = 'button';
+    btn.onclick = () => {
+      window.radarViewMode = 'fav';
+      window.selectedFavId = id;
+      updateV20FavUI();
+      renderStations();
+    };
+    wrap.appendChild(btn);
+  });
+};
+
+// Synchronisation bei jedem Stern-Klick und Laden sicherstellen
+const oldToggleV20 = window.toggleFavStation;
+window.toggleFavStation = function(id, labelText) {
+  if (typeof oldToggleV20 === 'function') oldToggleV20(id, labelText);
+  updateV20FavUI();
+};
+
+const oldRenderV20 = window.renderStations;
+window.renderStations = function() {
+  if (typeof oldRenderV20 === 'function') oldRenderV20();
+  updateV20FavUI();
+};
+
+updateV20FavUI();
+renderStations();
+</script>
+<script>
+/* === UPGRADE V21: EIGENSTAENDIGE FAVORITEN-EINZELWAHL MIT DIREKT-LIVE-ABFRAGE === */
+if (!Array.isArray(st.favList)) st.favList = [];
+window.egRadMode = 'all'; // 'all' = Alle Stationen, 'fav_all' = Alle Favoriten, 'fav_one' = Genau 1 Favorit
+window.egSelectedFavId = '';
+
+// Altes Favoriten-Format einmalig sauber uebernehmen
+if (Array.isArray(st.favStations) && st.favStations.length > 0 && st.favList.length === 0) {
+  st.favStations.forEach((fid, idx) => {
+    st.favList.push({
+      id: fid,
+      name: (st.favNames && st.favNames[fid]) ? st.favNames[fid] : ('Favorit ' + (idx + 1)),
+      place: '', street: '', dist: '', lat: 0, lng: 0, lastPrice: null
+    });
+  });
+  save();
+}
+
+(function buildV21FavPanel() {
+  const stList = document.getElementById('st-list');
+  if (!stList) return;
+
+  ['radar-fav-bar', 'v20-fav-panel', 'v21-fav-box'].forEach(id => {
+    const elOld = document.getElementById(id);
+    if (elOld) elOld.remove();
+  });
+
+  const box = mk('div', 'background:rgba(2,10,22,0.94);border:1px solid #ffb703;border-radius:10px;padding:9px;margin-bottom:8px;');
+  box.id = 'v21-fav-box';
+
+  const rowTop = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;');
+  const bAll = mk('button', 'padding:9px 6px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;', 'ALLE STATIONEN');
+  bAll.id = 'v21-b-all'; bAll.type = 'button';
+  bAll.onclick = () => { window.egRadMode = 'all'; window.egSelectedFavId = ''; drawV21Bar(); renderStations(); };
+
+  const bFavAll = mk('button', 'padding:9px 6px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;', 'ALLE FAVORITEN');
+  bFavAll.id = 'v21-b-favall'; bFavAll.type = 'button';
+  bFavAll.onclick = () => { window.egRadMode = 'fav_all'; window.egSelectedFavId = ''; drawV21Bar(); renderStations(); };
+  rowTop.append(bAll, bFavAll);
+
+  const hint = mk('div', 'font-size:0.7rem;color:#ffb703;font-weight:700;margin-bottom:5px;', 'Einzelnen Favoriten direkt auswaehlen:');
+  hint.id = 'v21-hint';
+
+  const chips = mk('div', 'display:flex;flex-wrap:wrap;gap:6px;');
+  chips.id = 'v21-chips';
+
+  box.append(rowTop, hint, chips);
+
+  const tools = document.getElementById('radar-tools');
+  if (tools) tools.insertBefore(box, tools.firstChild);
+  else stList.parentNode.insertBefore(box, stList);
+})();
+
+window.drawV21Bar = function() {
+  const list = st.favList || [];
+  const bAll = document.getElementById('v21-b-all');
+  const bFavAll = document.getElementById('v21-b-favall');
+  const hint = document.getElementById('v21-hint');
+  const chips = document.getElementById('v21-chips');
+
+  if (bAll) {
+    const act = window.egRadMode === 'all';
+    bAll.style.background = act ? '#00f0ff' : '#020813';
+    bAll.style.border = '1px solid #00f0ff';
+    bAll.style.color = act ? '#020813' : '#00f0ff';
+  }
+  if (bFavAll) {
+    const act = window.egRadMode === 'fav_all';
+    bFavAll.textContent = 'ALLE FAVORITEN (' + list.length + ')';
+    bFavAll.style.background = act ? '#ffb703' : '#020813';
+    bFavAll.style.border = '1px solid #ffb703';
+    bFavAll.style.color = act ? '#020813' : '#ffb703';
+  }
+  if (!chips) return;
+  chips.innerHTML = '';
+
+  if (list.length === 0) {
+    if (hint) hint.textContent = 'Tippe unten bei einer Tankstelle auf den Stern (\u2606), um sie als Favorit zu speichern.';
+    return;
+  }
+  if (hint) hint.textContent = 'Einzelne Favoriten-Tankstelle direkt anklicken (1 bis ' + list.length + '):';
+
+  list.forEach((fav, idx) => {
+    const isThis = (window.egRadMode === 'fav_one' && window.egSelectedFavId === fav.id);
+    const shortTitle = (fav.name || ('Favorit ' + (idx + 1))).split('(')[0].trim();
+    const btn = mk('button',
+      'padding:6px 10px;border-radius:7px;font-size:0.75rem;font-weight:800;cursor:pointer;' +
+      (isThis
+        ? 'background:#ffb703;border:2px solid #fff;color:#020813;'
+        : 'background:rgba(255,183,3,0.14);border:1px solid #ffb703;color:#ffb703;'),
+      (idx + 1) + '. \u2605 ' + shortTitle
+    );
+    btn.type = 'button';
+    btn.onclick = () => {
+      window.egRadMode = 'fav_one';
+      window.egSelectedFavId = fav.id;
+      drawV21Bar();
+      renderStations();
+    };
+    chips.appendChild(btn);
+  });
+};
+
+window.toggleFavStationV21 = function(stationObj) {
+  if (!Array.isArray(st.favList)) st.favList = [];
+  const idx = st.favList.findIndex(x => x.id === stationObj.id);
+  if (idx >= 0) {
+    st.favList.splice(idx, 1);
+    if (window.egSelectedFavId === stationObj.id) {
+      window.egRadMode = 'all';
+      window.egSelectedFavId = '';
+    }
+  } else {
+    st.favList.push({
+      id: stationObj.id,
+      name: stationObj.name || stationObj.brand || 'Tankstelle',
+      brand: stationObj.brand || '',
+      place: stationObj.place || '',
+      street: stationObj.street || '',
+      dist: stationObj.dist || '',
+      lat: stationObj.lat || 0,
+      lng: stationObj.lng || 0,
+      price: (typeof stationObj.price === 'number') ? stationObj.price : null
+    });
+  }
+  save();
+  drawV21Bar();
+  renderStations();
+};
+
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+  const pref = st.fuelPref || 'mix_hvo_ult';
+  const favIds = (st.favList || []).map(x => x.id);
+
+  let sourceList = [];
+
+  if (window.egRadMode === 'fav_one') {
+    // Genau DIESE EINE gewaehlte Favoriten-Tankstelle anzeigen (aus Live-Cache oder gespeichertem Favorit)
+    const liveMatch = lastStationsCache.find(s => s.id === window.egSelectedFavId);
+    const savedMatch = (st.favList || []).find(x => x.id === window.egSelectedFavId);
+    if (liveMatch) sourceList = [liveMatch];
+    else if (savedMatch) sourceList = [savedMatch];
+  } else if (window.egRadMode === 'fav_all') {
+    // Alle gespeicherten Favoriten anzeigen (mit Live-Preisen aktualisiert, falls im Cache)
+    sourceList = (st.favList || []).map(saved => lastStationsCache.find(s => s.id === saved.id) || saved);
+  } else {
+    // Modus "ALLE STATIONEN"
+    sourceList = lastStationsCache.filter(s => {
+      const fullTitle = ((s.brand || '') + ' ' + (s.name || '')).toLowerCase();
+      const isAral = /aral/i.test(fullTitle);
+      const isShell = /shell/i.test(fullTitle);
+      const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+      const isFav = favIds.includes(s.id);
+
+      if (!q) {
+        if (pref === 'mix_hvo_ult' && !isAral && !isHvo && !isFav) return false;
+        if (pref === 'only_hvo' && !isHvo && !isFav) return false;
+        if ((pref === 'only_ult' || pref === 'ron102') && !isAral && !isFav) return false;
+        if (pref === 'vpower100' && !isShell && !isFav) return false;
+      }
+      if (q && !(s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    sourceList.sort((a, b) => {
+      const fa = favIds.includes(a.id) ? 0 : 1;
+      const fb = favIds.includes(b.id) ? 0 : 1;
+      return fa !== fb ? fa - fb : (a.price || 99) - (b.price || 99);
+    });
+  }
+
+  drawV21Bar();
+
+  if (sourceList.length === 0) {
+    box.textContent = 'Keine Station fuer diese Auswahl gefunden.';
+    return;
+  }
+
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+  const isBenzin = ['ron102', 'vpower100', 'mix_102_98', 'e5'].includes(pref);
+  const baseFuelName = (pref === 'e10') ? 'Super E10' : (isBenzin ? 'Super E5' : 'Diesel (B7)');
+
+  sourceList.slice(0, 80).forEach(s => {
+    const bPrice = (typeof s.price === 'number') ? s.price : null;
+    const ps = bPrice ? bPrice.toFixed(3) + ' Eur' : 'geschlossen / k.A.';
+    const fullTitle = ((s.brand || '') + ' ' + (s.name || '')).toLowerCase();
+    const sn = (s.brand || s.name || '').replace(/'/g, '');
+    const isFav = favIds.includes(s.id);
+
+    const isAral = /aral/i.test(fullTitle);
+    const isShell = /shell/i.test(fullTitle);
+    const isHvo = !isAral && !isBenzin && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+
+    const rep = st.reportedPrices ? st.reportedPrices[s.id] : null;
+    const estHvo = isHvo ? (rep ? rep.price : (bPrice ? (bPrice + offHvo).toFixed(3) : '')) : '';
+    const estUlt = (isAral && !isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+    const est102 = (isAral && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+    const estVP100 = (isShell && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+
+    const row = mk('div', 'background:rgba(2,10,22,0.88);border:1px solid ' + (isFav ? '#ffb703' : (isHvo ? 'rgba(0,240,255,0.45)' : 'rgba(255,255,255,0.08)')) + ';border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+    const left = mk('div', 'flex:1;');
+
+    const headLine = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+    const starBtn = mk('button', 'background:none;border:none;font-size:1.15rem;cursor:pointer;padding:0;color:' + (isFav ? '#ffb703' : '#64748b') + ';', isFav ? '\u2605' : '\u2606');
+    starBtn.type = 'button';
+    starBtn.onclick = () => toggleFavStationV21(s);
+    headLine.append(starBtn, mk('b', 'color:#fff;', s.name));
+
+    if (isHvo) headLine.appendChild(mk('span', 'color:#00f0ff;background:rgba(0,240,255,0.16);border:1px solid #00f0ff;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;text-shadow:0 0 8px rgba(0,240,255,0.6);', 'HVO 100'));
+else if (isAral && !isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE DIESEL'));
+else if (isAral && isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE 102'));
+else if (isShell) headLine.appendChild(mk('span', 'color:#ffb703;font-size:0.68rem;font-weight:700;', isBenzin ? '[V-Power 100]' : '[V-Power Diesel]'));
+left.appendChild(headLine);
+left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;margin-top:2px;', (s.place || '') + (s.street ? ' (' + s.street + ')' : '') + (s.dist ? ' - ' + s.dist + ' km' : '')));
+const pRow = mk('div', 'font-size:0.75rem;color:#e2e8f0;margin-top:4px;margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+pRow.appendChild(mk('b', '', baseFuelName + ': ' + ps));
+const premVal = estHvo || estUlt || est102 || estVP100;
+const premName = estHvo ? 'HVO 100' : (estUlt ? 'Ultimate Diesel' : (est102 ? 'Ultimate 102' : (estVP100 ? 'V-Power 100' : '')));
+if (premName) {
+const accent = estHvo ? '#00f0ff' : '#00f57a';
+const srcTag = rep ? ' (Meldepreis ' + rep.ts + ')' : ' (schaetz.)';
+if (premVal) pRow.appendChild(mk('span', 'color:' + accent + ';font-weight:800;', '| ' + premName + ': ' + premVal + ' Eur' + srcTag));
+const wq = encodeURIComponent((s.brand || s.name) + ' ' + (s.place || '') + ' ' + premName + ' Preis');
+const webL = mk('a', 'font-size:0.68rem;color:' + accent + ';text-decoration:underline;font-weight:700;', 'Meldepreis');
+webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+const editP = mk('button', 'background:rgba(255,255,255,0.08);border:1px solid ' + accent + ';color:' + accent + ';border-radius:4px;padding:1px 5px;font-size:0.66rem;cursor:pointer;', 'Preis setzen');
+editP.type = 'button'; editP.onclick = () => saveManualReportedPrice(s.id, premName, rep ? rep.price : premVal);
+pRow.append(webL, editP);
+}
+left.appendChild(pRow);
+if (estHvo) {
+const bH = mk('button', 'background:rgba(0,240,255,0.18);border:1px solid #00f0ff;color:#00f0ff;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;box-shadow:0 0 8px rgba(0,240,255,0.22);', 'HVO 100 (' + estHvo + ')');
+bH.type = 'button'; bH.onclick = () => takePrice(sn, parseFloat(estHvo), 1); left.appendChild(bH);
+} else if (estUlt || est102 || estVP100) {
+const pUse = estUlt || est102 || estVP100;
+const bU = mk('button', 'background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;', premName + ' (' + pUse + ')');
+bU.type = 'button'; bU.onclick = () => takePrice(sn, parseFloat(pUse), estUlt ? 2 : 1); left.appendChild(bU);
+} else if (bPrice) {
+const bS = mk('button', 'background:rgba(255,255,255,0.1);border:1px solid #94a3b8;color:#fff;padding:5px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Preis uebernehmen (' + bPrice.toFixed(3) + ')');
+bS.type = 'button'; bS.onclick = () => takePrice(sn, bPrice, 1); left.appendChild(bS);
+}
+if (s.lat && s.lng) {
+const rLink = mk('a', 'color:#00f0ff;border:1px solid #00f0ff;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+row.append(left, rLink);
+} else {
+row.appendChild(left);
+}
+box.appendChild(row);
+});
+};
+drawV21Bar();
+renderStations();
+</script>
+<script>
+/* === UPGRADE V22: KEIN WEGSPRINGEN BEIM STERN-KLICK + ECHTE EINZELWAHL === */
+window.toggleFavStationV21 = function(stationObj) {
+  if (!Array.isArray(st.favList)) st.favList = [];
+  const idx = st.favList.findIndex(x => x.id === stationObj.id);
+  if (idx >= 0) {
+    st.favList.splice(idx, 1);
+    if (window.egSelectedFavId === stationObj.id) {
+      window.egRadMode = 'all';
+      window.egSelectedFavId = '';
+    }
+  } else {
+    st.favList.push({
+      id: stationObj.id,
+      name: stationObj.name || stationObj.brand || 'Tankstelle',
+      brand: stationObj.brand || '',
+      place: stationObj.place || '',
+      street: stationObj.street || '',
+      dist: stationObj.dist || '',
+      lat: stationObj.lat || 0,
+      lng: stationObj.lng || 0,
+      price: (typeof stationObj.price === 'number') ? stationObj.price : null
+    });
+  }
+  save();
+  // Nur die Favoriten-Buttons oben aktualisieren und den Stern direkt an Ort und Stelle umschalten,
+  // OHNE die Liste unter deinem Finger neu zu sortieren!
+  if (typeof drawV21Bar === 'function') drawV21Bar();
+  const starEl = document.getElementById('star-' + stationObj.id);
+  const cardEl = document.getElementById('card-' + stationObj.id);
+  const nowFav = st.favList.some(x => x.id === stationObj.id);
+  if (starEl) {
+    starEl.textContent = nowFav ? '\u2605' : '\u2606';
+    starEl.style.color = nowFav ? '#ffb703' : '#64748b';
+  }
+  if (cardEl) {
+    cardEl.style.borderColor = nowFav ? '#ffb703' : 'rgba(255,255,255,0.08)';
+  }
+};
+
+// Render-Funktion ohne automatisches Hochrutschen beim Markieren, aber mit festen IDs pro Karte
+const origRenderV22 = window.renderStations;
+window.renderStations = function() {
+  const box = document.getElementById('st-list');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const q = (document.getElementById('st-filter') ? document.getElementById('st-filter').value : '').trim().toLowerCase();
+  const offHvo = parseFloat(document.getElementById('off-hvo') ? document.getElementById('off-hvo').value : '0.13') || 0.13;
+  const offUlt = parseFloat(document.getElementById('off-ult') ? document.getElementById('off-ult').value : '0.20') || 0.20;
+  const pref = st.fuelPref || 'mix_hvo_ult';
+  const favIds = (st.favList || []).map(x => x.id);
+
+  let sourceList = [];
+  if (window.egRadMode === 'fav_one') {
+    const liveMatch = lastStationsCache.find(s => s.id === window.egSelectedFavId);
+    const savedMatch = (st.favList || []).find(x => x.id === window.egSelectedFavId);
+    if (liveMatch) sourceList = [liveMatch];
+    else if (savedMatch) sourceList = [savedMatch];
+  } else if (window.egRadMode === 'fav_all') {
+    sourceList = (st.favList || []).map(saved => lastStationsCache.find(s => s.id === saved.id) || saved);
+  } else {
+    sourceList = lastStationsCache.filter(s => {
+      const fullTitle = ((s.brand || '') + ' ' + (s.name || '')).toLowerCase();
+      const isAral = /aral/i.test(fullTitle);
+      const isShell = /shell/i.test(fullTitle);
+      const isHvo = !isAral && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+      const isFav = favIds.includes(s.id);
+      if (!q) {
+        if (pref === 'mix_hvo_ult' && !isAral && !isHvo && !isFav) return false;
+        if (pref === 'only_hvo' && !isHvo && !isFav) return false;
+        if ((pref === 'only_ult' || pref === 'ron102') && !isAral && !isFav) return false;
+        if (pref === 'vpower100' && !isShell && !isFav) return false;
+      }
+      if (q && !(s.name + ' ' + s.brand + ' ' + s.place + ' ' + s.street).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    // Feste Sortierung rein nach Preis (kein Springen beim Stern-Antippen!)
+    sourceList.sort((a, b) => (a.price || 99) - (b.price || 99));
+  }
+
+  if (typeof drawV21Bar === 'function') drawV21Bar();
+  if (sourceList.length === 0) { box.textContent = 'Keine Station fuer diese Auswahl gefunden.'; return; }
+
+  const gmap = 'https://www.' + 'google.com' + '/maps/dir/?api=1&destination=';
+  const gsearch = 'https://www.' + 'google.com' + '/search?q=';
+  const isBenzin = ['ron102', 'vpower100', 'mix_102_98', 'e5'].includes(pref);
+  const baseFuelName = (pref === 'e10') ? 'Super E10' : (isBenzin ? 'Super E5' : 'Diesel (B7)');
+
+  sourceList.slice(0, 80).forEach(s => {
+    const bPrice = (typeof s.price === 'number') ? s.price : null;
+    const ps = bPrice ? bPrice.toFixed(3) + ' Eur' : 'geschlossen / k.A.';
+    const fullTitle = ((s.brand || '') + ' ' + (s.name || '')).toLowerCase();
+    const sn = (s.brand || s.name || '').replace(/'/g, '');
+    const isFav = favIds.includes(s.id);
+
+    const isAral = /aral/i.test(fullTitle);
+    const isShell = /shell/i.test(fullTitle);
+    const isHvo = !isAral && !isBenzin && /avia|swe|s.dwest|hvo|sprint|roth|bft/i.test(fullTitle);
+
+    const rep = st.reportedPrices ? st.reportedPrices[s.id] : null;
+    const estHvo = isHvo ? (rep ? rep.price : (bPrice ? (bPrice + offHvo).toFixed(3) : '')) : '';
+    const estUlt = (isAral && !isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+    const est102 = (isAral && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+    const estVP100 = (isShell && isBenzin) ? (rep ? rep.price : (bPrice ? (bPrice + offUlt).toFixed(3) : '')) : '';
+
+    const row = mk('div', 'background:rgba(2,10,22,0.88);border:1px solid ' + (isFav ? '#ffb703' : (isHvo ? 'rgba(0,240,255,0.45)' : 'rgba(255,255,255,0.08)')) + ';border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:8px;');
+    row.id = 'card-' + s.id;
+    const left = mk('div', 'flex:1;');
+
+    const headLine = mk('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+    const starBtn = mk('button', 'background:none;border:none;font-size:1.25rem;cursor:pointer;padding:2px 6px;color:' + (isFav ? '#ffb703' : '#64748b') + ';', isFav ? '\u2605' : '\u2606');
+    starBtn.id = 'star-' + s.id;
+    starBtn.type = 'button';
+    starBtn.onclick = (ev) => { ev.stopPropagation(); toggleFavStationV21(s); };
+    headLine.append(starBtn, mk('b', 'color:#fff;', s.name));
+
+    if (isHvo) headLine.appendChild(mk('span', 'color:#00f0ff;background:rgba(0,240,255,0.16);border:1px solid #00f0ff;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;text-shadow:0 0 8px rgba(0,240,255,0.6);', 'HVO 100'));
+    else if (isAral && !isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE DIESEL'));
+    else if (isAral && isBenzin) headLine.appendChild(mk('span', 'color:#00f57a;background:rgba(0,245,122,0.14);border:1px solid #00f57a;padding:1px 6px;border-radius:5px;font-size:0.66rem;font-weight:800;', 'ULTIMATE 102'));
+    else if (isShell) headLine.appendChild(mk('span', 'color:#ffb703;font-size:0.68rem;font-weight:700;', isBenzin ? '[V-Power 100]' : '[V-Power Diesel]'));
+    left.appendChild(headLine);
+
+    left.appendChild(mk('div', 'font-size:0.72rem;color:#94a3b8;margin-top:2px;', (s.place || '') + (s.street ? ' (' + s.street + ')' : '') + (s.dist ? ' - ' + s.dist + ' km' : '')));
+
+    const pRow = mk('div', 'font-size:0.75rem;color:#e2e8f0;margin-top:4px;margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+    pRow.appendChild(mk('b', '', baseFuelName + ': ' + ps));
+
+    const premVal = estHvo || estUlt || est102 || estVP100;
+    const premName = estHvo ? 'HVO 100' : (estUlt ? 'Ultimate Diesel' : (est102 ? 'Ultimate 102' : (estVP100 ? 'V-Power 100' : '')));
+    if (premName) {
+      const accent = estHvo ? '#00f0ff' : '#00f57a';
+      const srcTag = rep ? ' (Meldepreis ' + rep.ts + ')' : ' (schaetz.)';
+      if (premVal) pRow.appendChild(mk('span', 'color:' + accent + ';font-weight:800;', '| ' + premName + ': ' + premVal + ' Eur' + srcTag));
+      const wq = encodeURIComponent((s.brand || s.name) + ' ' + (s.place || '') + ' ' + premName + ' Preis');
+      const webL = mk('a', 'font-size:0.68rem;color:' + accent + ';text-decoration:underline;font-weight:700;', 'Meldepreis');
+      webL.href = gsearch + wq; webL.target = '_blank'; webL.rel = 'noopener';
+      const editP = mk('button', 'background:rgba(255,255,255,0.08);border:1px solid ' + accent + ';color:' + accent + ';border-radius:4px;padding:1px 5px;font-size:0.66rem;cursor:pointer;', 'Preis setzen');
+      editP.type = 'button'; editP.onclick = () => saveManualReportedPrice(s.id, premName, rep ? rep.price : premVal);
+      pRow.append(webL, editP);
+    }
+    left.appendChild(pRow);
+
+    if (estHvo) {
+      const bH = mk('button', 'background:rgba(0,240,255,0.18);border:1px solid #00f0ff;color:#00f0ff;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;box-shadow:0 0 8px rgba(0,240,255,0.22);', 'HVO 100 (' + estHvo + ')');
+      bH.type = 'button'; bH.onclick = () => takePrice(sn, parseFloat(estHvo), 1); left.appendChild(bH);
+    } else if (estUlt || est102 || estVP100) {
+      const pUse = estUlt || est102 || estVP100;
+      const bU = mk('button', 'background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;padding:5px 9px;border-radius:6px;font-size:0.73rem;font-weight:800;cursor:pointer;margin-right:5px;', premName + ' (' + pUse + ')');
+      bU.type = 'button'; bU.onclick = () => takePrice(sn, parseFloat(pUse), estUlt ? 2 : 1); left.appendChild(bU);
+    } else if (bPrice) {
+      const bS = mk('button', 'background:rgba(255,255,255,0.1);border:1px solid #94a3b8;color:#fff;padding:5px 9px;border-radius:6px;font-size:0.72rem;font-weight:700;cursor:pointer;', 'Preis uebernehmen (' + bPrice.toFixed(3) + ')');
+      bS.type = 'button'; bS.onclick = () => takePrice(sn, bPrice, 1); left.appendChild(bS);
+    }
+
+    if (s.lat && s.lng) {
+const rLink = mk('a', 'color:#00f0ff;border:1px solid #00f0ff;padding:6px 10px;border-radius:7px;text-decoration:none;font-weight:700;font-size:0.74rem;white-space:nowrap;', 'Route');
+rLink.href = gmap + s.lat + ',' + s.lng; rLink.target = '_blank'; rLink.rel = 'noopener';
+row.append(left, rLink);
+} else {
+row.appendChild(left);
+}
+box.appendChild(row);
+});
+};
+renderStations();
+</script>
+<script>
+/* === UPGRADE V23: FAHRZEUGBILD-AUSWAHL (KAMERA DIREKT ODER ORDNER/GALERIE) === */
+(function initCarPhotoChoice() {
+  const camBtn = document.querySelector('.car-frame .cam');
+  const fileInp = document.getElementById('pic-in') || document.getElementById('cam-in');
+  if (!camBtn || !fileInp) return;
+
+  // Zwei getrennte versteckte Inputs: 1x Kamera direkt, 1x Ordner/Galerie ohne capture-Zwang
+  fileInp.removeAttribute('capture');
+
+  let camDirectInp = document.getElementById('pic-in-cam');
+  if (!camDirectInp) {
+    camDirectInp = document.createElement('input');
+    camDirectInp.id = 'pic-in-cam';
+    camDirectInp.type = 'file';
+    camDirectInp.accept = 'image/*';
+    camDirectInp.setAttribute('capture', 'environment');
+    camDirectInp.style.display = 'none';
+    camDirectInp.onchange = (e) => loadPic(e);
+    fileInp.parentNode.appendChild(camDirectInp);
+  }
+
+  // Auswahl-Overlay beim Klick auf das Kamerasymbol
+  let modal = document.getElementById('car-pic-choice-modal');
+  if (!modal) {
+    modal = mk('div', 'display:none;position:fixed;inset:0;background:rgba(2,8,19,0.92);z-index:9996;align-items:center;justify-content:center;padding:16px;');
+    modal.id = 'car-pic-choice-modal';
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+
+    const box = mk('div', 'width:100%;max-width:340px;background:#071930;border:1px solid #00f0ff;border-radius:16px;padding:16px;text-align:center;color:#f1f5f9;box-shadow:0 0 24px rgba(0,240,255,0.25);');
+    box.appendChild(mk('div', 'font-weight:800;font-size:0.86rem;color:#00f0ff;margin-bottom:4px;', 'FAHRZEUG-ANSICHT LADEN'));
+    box.appendChild(mk('div', 'font-size:0.74rem;color:#94a3b8;margin-bottom:14px;', 'Quelle fuer die aktuelle Perspektive waehlen:'));
+
+    const btnCam = mk('button', 'width:100%;padding:12px;margin-bottom:8px;border-radius:10px;background:rgba(0,245,122,0.16);border:1px solid #00f57a;color:#00f57a;font-size:0.84rem;font-weight:800;cursor:pointer;', '1. Kamera oeffnen (Live-Foto)');
+    btnCam.type = 'button';
+    btnCam.onclick = () => {
+      modal.style.display = 'none';
+      camDirectInp.value = '';
+      camDirectInp.click();
+    };
+
+    const btnDir = mk('button', 'width:100%;padding:12px;margin-bottom:10px;border-radius:10px;background:rgba(0,240,255,0.16);border:1px solid #00f0ff;color:#00f0ff;font-size:0.84rem;font-weight:800;cursor:pointer;', '2. Bild aus Ordner / Galerie laden');
+    btnDir.type = 'button';
+    btnDir.onclick = () => {
+      modal.style.display = 'none';
+      fileInp.value = '';
+      fileInp.click();
+    };
+
+    const btnCancel = mk('button', 'width:100%;padding:8px;border-radius:8px;background:#020813;border:1px solid #1e293b;color:#94a3b8;font-size:0.75rem;font-weight:700;cursor:pointer;', 'Abbrechen');
+    btnCancel.type = 'button';
+    btnCancel.onclick = () => { modal.style.display = 'none'; };
+
+    box.append(btnCam, btnDir, btnCancel);
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+  }
+
+  camBtn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    modal.style.display = 'flex';
+  };
+})();
+</script>
+<script>
+/* === UPGRADE V24: FAVORITEN-EINZELWAHL BEI "ALLE STATIONEN" AUSBLENDEN === */
+const origDrawV24 = window.drawV21Bar;
+window.drawV21Bar = function() {
+  if (typeof origDrawV24 === 'function') origDrawV24();
+
+  const hint = document.getElementById('v21-hint');
+  const chips = document.getElementById('v21-chips');
+  const isFavView = (window.egRadMode === 'fav_all' || window.egRadMode === 'fav_one');
+
+  if (hint) hint.style.display = isFavView ? 'block' : 'none';
+  if (chips) chips.style.display = isFavView ? 'flex' : 'none';
+};
+
+// Direkt beim Laden einmal ausfuehren, damit es im Startmodus "ALLE STATIONEN" sofort aufgeraeumt ist
+drawV21Bar();
+</script>
+<script>
+/* === UPGRADE V25: VOLLBILD/MINIMIEREN-TEXT & KAMERA-WASSERZEICHEN === */
+(function initV25Polish() {
+  // 1. Vollbild-Button dynamisch auf "MINIMIEREN" / "VOLLBILD" umschalten
+  const fsBtn = Array.from(document.querySelectorAll('.bar3 .tbtn')).find(b => b.textContent.trim().toUpperCase().includes('VOLLBILD'));
+  const syncFsLabel = () => {
+    if (!fsBtn) return;
+    const isFull = !!document.fullscreenElement;
+    fsBtn.textContent = isFull ? 'MINIMIEREN' : 'VOLLBILD';
+    fsBtn.classList.toggle('on', isFull);
+  };
+  document.addEventListener('fullscreenchange', syncFsLabel);
+  syncFsLabel();
+
+  // 2. Kamerasymbol auf der Fahrzeugbuehne als dezentes Wasserzeichen gestalten
+  const camBtn = document.querySelector('.car-frame .cam');
+  if (camBtn) {
+    camBtn.style.cssText =
+      'position:absolute;top:6px;left:6px;background:transparent;border:none;' +
+      'color:rgba(255,255,255,0.45);opacity:0.25;width:32px;height:32px;border-radius:8px;' +
+      'font-size:1rem;display:flex;align-items:center;justify-content:center;cursor:pointer;' +
+      'z-index:3;transition:opacity 0.25s ease,transform 0.2s ease;filter:grayscale(100%);';
+    camBtn.onmouseenter = camBtn.ontouchstart = () => { camBtn.style.opacity = '0.9'; camBtn.style.filter = 'none'; };
+    camBtn.onmouseleave = camBtn.ontouchend = () => { setTimeout(() => { camBtn.style.opacity = '0.25'; camBtn.style.filter = 'grayscale(100%)'; }, 400); };
+  }
+})();
+</script>
+<script>
+(function registerEgPwa() {
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = './manifest.json';
+  document.head.appendChild(link);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
